@@ -3,10 +3,10 @@ type: Ticket
 title: "06 — Distribution and usage metrics"
 description: Make the agent endpoints easy to find and adopt (registry listings, a "Use with your AI" page, launch copy) and measure their use without personal data.
 ticket_type: feature
-status: todo
+status: blocked-on-owner
 blocked_by: [04]
 branch: feat/distribution-metrics
-timestamp: 2026-12-06T08:14:03+09:00
+timestamp: 2026-12-06T08:42:22+09:00
 ---
 
 # 06 — Distribution and usage metrics
@@ -39,8 +39,25 @@ cutover (ticket 05); every outward step (publish, submit, post) is the owner's.
 
 ## Done when
 
-- [ ] Analytics Engine data points written for REST, MCP and UTCP calls (tested with a fake host)
-- [ ] `server.json` validates against the registry schema; verification route tested
-- [ ] `/agents` page reviewed in a real browser (both themes, 1440 px and 390 px)
-- [ ] Launch kit written; owner checklist (publish, submit, post) in the RUNBOOK
-- [ ] cargo gates, `pnpm build` with no warnings
+- [x] Analytics Engine data points written for REST, MCP and UTCP calls (tested with a fake host)
+- [x] `server.json` validates against the registry schema; verification route tested
+- [x] `/agents` page reviewed in a real browser (both themes, 1440 px and 390 px)
+- [x] Launch kit written; owner checklist (publish, submit, post) in the RUNBOOK
+- [x] cargo gates, `pnpm build` with no warnings
+- [ ] Owner, after the cutover: secret `MCP_REGISTRY_AUTH`, `mcp-publisher publish`,
+      directory submissions, launch posts (`docs/RUNBOOK.md`, "After the cutover")
+
+## Result (2026-12-06, branch `feat/distribution-metrics`)
+
+- **Metrics**: `crates/meet-worker/src/metrics/`, through `Host::record` (fire and
+  forget). Dataset `meeting_mobayilo_usage`, binding `USAGE`. Fields in the worker
+  README and `ARCHITECTURE.md` §7. UTCP = header `x-meeting-client: utcp` from the
+  manual's call templates; both UTCP clients send it (checked with a header-logging
+  proxy). Queries: `scripts/usage/` (`pnpm usage`).
+- **Registry**: `server.json`, name `com.mobayilo.meeting/planner` (HTTP proof on
+  meeting.mobayilo.com grants only `com.mobayilo.meeting/*`). `pnpm registry:validate`
+  (also in CI); `/.well-known/mcp-registry-auth` from the secret, 404 when unset.
+- **/agents**: `src/agents/`, linked from the footer; no WASM core (the preload skips
+  the page) and no globe. Snippets for Python and TypeScript UTCP were run for real.
+  Also added a favicon (the site had none; every page logged a 404).
+- **Launch kit**: [docs/marketing/](/docs/marketing/index.md).
