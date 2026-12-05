@@ -59,22 +59,29 @@ cargo install worker-build --version 0.9.0 --locked     # for the Worker
 git clone https://github.com/adusingi/world-time.git
 cd world-time
 pnpm install
-pnpm dev                 # the UI only, Vite dev server (http://localhost:5173)
+pnpm dev:full            # Worker (:8787) + Vite with hot reload: open http://localhost:5173
 ```
 
-The whole site (the Worker with `/geo`, share links and the agent endpoints):
+`pnpm dev:full` builds the browser WASM, starts `wrangler dev` (it compiles the
+Rust Worker; the first run takes a few minutes), waits for it, then starts Vite.
+Vite proxies the Worker's paths (`run_worker_first` in `wrangler.jsonc`: `/geo`,
+`/api/*`, `/s/*`, `/mcp`, ...), so short share links, `/geo` and the agent
+endpoints work on :5173. Ctrl-C stops both.
 
 ```bash
+pnpm dev                 # the UI only (http://localhost:5173), no Worker needed
 pnpm build               # pnpm wasm + tsc -b + vite build -> dist/
-pnpm exec wrangler dev   # builds the Worker, serves http://localhost:8787
+pnpm exec wrangler dev   # the built site as in production, http://localhost:8787
 ```
 
 Other scripts: `pnpm wasm` (Rust -> `src/wasm/`, gitignored), `pnpm preview`,
 `pnpm smoke:mcp [base-url]` (MCP client test). Checks, as in CI:
 `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 
-> Under `pnpm dev` there is no Worker: auto-location falls back to your browser
-> time zone and "Share plan" copies the long link. Everything else works.
+> Under `pnpm dev` without a running Worker, auto-location falls back to your
+> browser time zone and "Share plan" copies the long link; the terminal prints
+> one hint. Everything else works. If `wrangler dev` runs in another terminal,
+> `pnpm dev` uses it (set `WORKER_URL` for another address).
 
 ## Agents
 
@@ -118,6 +125,8 @@ crates/meet-worker   Rust Cloudflare Worker: app, /geo, share links, API, agents
 wrangler.jsonc       The Worker's config (assets, KV, rate limit)
 .github/             CI and deploy workflows
 scripts/build-wasm.mjs  `pnpm wasm`: cargo build + wasm-bindgen
+scripts/dev-full.mjs    `pnpm dev:full`: wrangler dev + Vite in one terminal
+scripts/worker-proxy.ts Vite dev proxy to the Worker (paths from wrangler.jsonc)
 scripts/agent-smoke/ MCP (TypeScript SDK) and UTCP (python-utcp) client tests
 public/              Static assets (world country polygons for the globe)
 src/

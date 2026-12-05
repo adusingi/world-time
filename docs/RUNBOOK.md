@@ -13,7 +13,7 @@
 
 | Service | Port | URL |
 |---|---|---|
-| Vite dev server (UI only) | 5173 | http://localhost:5173 |
+| Vite dev server (hot reload; proxies Worker paths to :8787) | 5173 | http://localhost:5173 |
 | `wrangler dev` (Worker + `dist/`) | 8787 | http://localhost:8787 |
 | Vite preview (built app, no Worker) | 4173 | http://localhost:4173 |
 
@@ -37,10 +37,26 @@ and rate-limit state in `.wrangler/` (gitignored).
 ## Daily Development
 
 ```bash
-pnpm dev                    # UI with hot reload; no Worker (long share links, no /geo)
+pnpm dev:full               # Worker + Vite in one terminal; open :5173; Ctrl-C stops both
+pnpm dev                    # UI with hot reload; uses a running Worker, else long links, no /geo
 pnpm build                  # pnpm wasm + tsc -b + vite build -> dist/
 pnpm exec wrangler dev      # Worker + dist/ on :8787; rebuilds when Rust sources change
 ```
+
+How the local stack fits together:
+
+- Vite (`vite.config.ts`, `scripts/worker-proxy.ts`) proxies the paths in
+  `assets.run_worker_first` of `wrangler.jsonc` to `WORKER_URL` (default
+  `http://localhost:8787`). Add a Worker route there and the proxy follows.
+- The Host header is kept, so the Worker builds URLs on :5173: "Share plan"
+  copies `http://localhost:5173/s/<id>`, and `/s/<id>` redirects to
+  `http://localhost:5173/?m=...`. Local short links live in `.wrangler/` KV.
+- Without a Worker, proxied paths answer 502 and Vite prints one hint; the app
+  falls back to the long link and the browser time zone.
+- `pnpm dev:full` (`scripts/dev-full.mjs`) writes a placeholder `dist/index.html`
+  if `dist/` is missing (wrangler needs the folder). Rust changes in
+  `crates/meet-worker` rebuild the Worker; changes in `crates/meet-wasm` need a
+  restart, as with `pnpm dev`.
 
 Share the dev server through a quick tunnel: `cloudflared tunnel --url
 http://localhost:5173` (`vite.config.ts` allows `*.trycloudflare.com`).
@@ -201,6 +217,11 @@ pnpm exec wrangler tail meeting-mobayilo            # live logs (Workers Logs in
 ### `wrangler dev` hangs, "Critical error … observability::active_span"
 The local runtime is too old for workers-rs 0.9. Use wrangler ≥ 4.171
 (`pnpm install` gives the pinned one) and run it with `pnpm exec`.
+
+### `pnpm dev`: "[worker-proxy] … the Worker … is not reachable"
+Expected when only Vite runs. Use `pnpm dev:full`, or start
+`pnpm exec wrangler dev` in another terminal. Port 8787 taken: run
+`WORKER_PORT=8788 pnpm dev:full`.
 
 ### `pnpm wasm`: "wasm-bindgen-cli X is required"
 Install the version it prints (it must equal the crate in `Cargo.lock`).
