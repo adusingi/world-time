@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FindMeetingTimesResponse",
+  "description": "The ranked meeting slots, best first.",
+  "type": "object",
+  "properties": {
+    "candidates_evaluated": {
+      "description": "How many candidate start times were scored.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "slots": {
+      "description": "Best slots first, at most max_results. Ranking: most participants inside\nworking hours, then fewest busy clashes, then fewest minutes outside\nworking hours, then earliest start.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MeetingSlot"
+      }
+    }
+  },
+  "required": [
+    "slots",
+    "candidates_evaluated"
+  ],
+  "$defs": {
+    "MeetingSlot": {
+      "description": "One candidate meeting time and how it suits each participant.",
+      "type": "object",
+      "properties": {
+        "end": {
+          "description": "End instant, RFC 3339 in UTC.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "out_of_hours_minutes": {
+          "description": "Total minutes, summed over participants, of the slot outside their working hours.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "participants": {
+          "description": "One entry per participant, in request order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParticipantTime"
+          }
+        },
+        "participants_busy": {
+          "description": "Number of participants with a busy interval that overlaps the slot.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "participants_in_hours": {
+          "description": "Number of participants for whom the whole slot is inside working hours.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "start": {
+          "description": "Start instant, RFC 3339 in UTC, for example \"2026-12-07T00:00:00Z\".",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "participants_in_hours",
+        "participants_busy",
+        "out_of_hours_minutes",
+        "participants"
+      ]
+    },
+    "ParticipantTime": {
+      "description": "The slot as one participant lives it, in their local time.",
+      "type": "object",
+      "properties": {
+        "busy": {
+          "description": "True when one of this participant's busy intervals overlaps the slot.",
+          "type": "boolean"
+        },
+        "in_working_hours": {
+          "description": "True when the whole slot is inside this participant's working hours.",
+          "type": "boolean"
+        },
+        "local_end": {
+          "description": "Local end time, RFC 3339 with the local UTC offset.",
+          "type": "string"
+        },
+        "local_start": {
+          "description": "Local start time, RFC 3339 with the local UTC offset, for example \"2026-12-07T09:00:00+09:00\".",
+          "type": "string"
+        },
+        "name": {
+          "description": "The participant's label, if the request gave one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "out_of_hours_minutes": {
+          "description": "Minutes of the slot outside this participant's working hours (0 when in_working_hours).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "tz": {
+          "description": "The participant's IANA time zone name.",
+          "type": "string"
+        },
+        "utc_offset_minutes": {
+          "description": "The participant's UTC offset at the slot start, in minutes (for example 540 for +09:00, -300 for -05:00).",
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "tz",
+        "local_start",
+        "local_end",
+        "utc_offset_minutes",
+        "in_working_hours",
+        "out_of_hours_minutes",
+        "busy"
+      ]
+    }
+  }
+}

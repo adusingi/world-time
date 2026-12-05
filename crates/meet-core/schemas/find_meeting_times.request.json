@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FindMeetingTimesRequest",
+  "description": "Find the best times for a meeting of duration_minutes inside window, for\nparticipants in different time zones, ranked best first.",
+  "type": "object",
+  "properties": {
+    "duration_minutes": {
+      "description": "Meeting length in minutes, 1 to 1440. Example: 30.",
+      "type": "integer",
+      "format": "uint32",
+      "maximum": 1440,
+      "minimum": 1
+    },
+    "max_results": {
+      "description": "How many slots to return, best first, 1 to 100. Default 10.",
+      "type": "integer",
+      "format": "uint32",
+      "default": 10,
+      "maximum": 100,
+      "minimum": 1
+    },
+    "participants": {
+      "description": "The people (or cities) who meet: 1 to 100 entries.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Participant"
+      },
+      "maxItems": 100,
+      "minItems": 1
+    },
+    "step_minutes": {
+      "description": "Minutes between two candidate start times, 5 to 1440. Default 15.\nCandidates start exactly at window.start and then every step, so give\nan aligned window.start (for example on the hour).",
+      "type": "integer",
+      "format": "uint32",
+      "default": 15,
+      "maximum": 1440,
+      "minimum": 5
+    },
+    "window": {
+      "description": "Where to search: every slot starts and ends inside this window. At most 31 days long.",
+      "$ref": "#/$defs/TimeWindow"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "participants",
+    "window",
+    "duration_minutes"
+  ],
+  "$defs": {
+    "Participant": {
+      "description": "One person (or city) in the meeting, with local working hours and busy times.",
+      "type": "object",
+      "properties": {
+        "busy": {
+          "description": "Times this participant cannot meet (for example calendar events), at most 1000. Default none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TimeWindow"
+          },
+          "maxItems": 1000
+        },
+        "name": {
+          "description": "Optional label, for example \"Aiko\" or \"Paris office\". Echoed back in the results.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tz": {
+          "description": "IANA time zone name, for example \"Asia/Tokyo\" or \"America/New_York\". Not an abbreviation like \"EST\".",
+          "type": "string"
+        },
+        "work_end": {
+          "description": "End of the working day as local wall time \"HH:MM\" in tz; \"24:00\" means\nmidnight. Default \"17:00\". An end before work_start means the shift\nruns past midnight (for example \"22:00\" to \"06:00\").",
+          "type": "string",
+          "default": "17:00",
+          "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$"
+        },
+        "work_start": {
+          "description": "Start of the working day as local wall time \"HH:MM\" in tz. Default \"09:00\".",
+          "type": "string",
+          "default": "09:00",
+          "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tz"
+      ]
+    },
+    "TimeWindow": {
+      "description": "A half-open time interval [start, end) between two instants.",
+      "type": "object",
+      "properties": {
+        "end": {
+          "description": "End instant, RFC 3339 with an offset; must be after start. Not included in the interval.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "start": {
+          "description": "Start instant, RFC 3339 with an offset, for example \"2026-12-07T09:00:00+09:00\" or \"2026-12-07T00:00:00Z\".",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ]
+    }
+  }
+}

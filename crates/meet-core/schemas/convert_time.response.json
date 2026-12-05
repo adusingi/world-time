@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConvertTimeResponse",
+  "description": "The same instant shown in every requested zone.",
+  "type": "object",
+  "properties": {
+    "from": {
+      "description": "The instant in from_tz.",
+      "$ref": "#/$defs/ZonedTime"
+    },
+    "instant": {
+      "description": "The instant the local time refers to, RFC 3339 in UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolution": {
+      "description": "How the local time was read: \"exact\"; \"gap\" when it does not exist\nbecause clocks jumped forward (it is moved forward by the jump, so\n02:30 becomes 03:30); \"fold\" when it happens twice because clocks went\nback (the first occurrence is used).",
+      "$ref": "#/$defs/Resolution"
+    },
+    "to": {
+      "description": "The instant in each of to_tzs, in request order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ZonedTime"
+      }
+    }
+  },
+  "required": [
+    "instant",
+    "resolution",
+    "from",
+    "to"
+  ],
+  "$defs": {
+    "Resolution": {
+      "description": "How a local wall-clock time maps to an instant.",
+      "oneOf": [
+        {
+          "description": "The local time happens exactly once.",
+          "type": "string",
+          "const": "exact"
+        },
+        {
+          "description": "The local time was skipped by a forward clock change; moved forward.",
+          "type": "string",
+          "const": "gap"
+        },
+        {
+          "description": "The local time happens twice because of a backward clock change; the first is used.",
+          "type": "string",
+          "const": "fold"
+        }
+      ]
+    },
+    "ZonedTime": {
+      "description": "One instant as local time in one zone.",
+      "type": "object",
+      "properties": {
+        "day_offset": {
+          "description": "Local calendar date minus from_tz's local date, in days: -1, 0 or 1 (rarely 2).",
+          "type": "integer",
+          "format": "int32"
+        },
+        "hours_from_source": {
+          "description": "offset_from_source_minutes in whole hours, halves rounded up (the \"+N\" badge of the planner).",
+          "type": "integer",
+          "format": "int32"
+        },
+        "local_time": {
+          "description": "Local time, RFC 3339 with the local UTC offset, for example \"2026-12-07T07:00:00+01:00\".",
+          "type": "string"
+        },
+        "offset_from_source_minutes": {
+          "description": "This zone's UTC offset minus from_tz's, in minutes (exact, may be a half or quarter hour).",
+          "type": "integer",
+          "format": "int32"
+        },
+        "tz": {
+          "description": "IANA time zone name.",
+          "type": "string"
+        },
+        "utc_offset_minutes": {
+          "description": "UTC offset in minutes at this instant (for example 60 for +01:00).",
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "tz",
+        "local_time",
+        "utc_offset_minutes",
+        "offset_from_source_minutes",
+        "hours_from_source",
+        "day_offset"
+      ]
+    }
+  }
+}
