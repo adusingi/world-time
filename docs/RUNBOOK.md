@@ -3,8 +3,8 @@
 
 > One Cloudflare Worker in Rust (`crates/meet-worker`, config `wrangler.jsonc`)
 > serves the Vite app from `dist/`, `/geo`, short share links (KV), the REST API
-> and the agent endpoints. GitHub Actions builds and deploys it. No database,
-> no app secrets. Until the cutover below, production is still the old Pages
+> and the agent endpoints. GitHub Actions builds and deploys it. No database;
+> one Worker secret (`MCP_REGISTRY_AUTH`, a public key, optional). Until the cutover below, production is still the old Pages
 > project `meeting-mobayilo`.
 
 ---
@@ -194,6 +194,49 @@ https://meeting.mobayilo.com is still served by the Pages project.
 
 ---
 
+## After the cutover: distribution and metrics (owner, ticket 06)
+
+Do these after cutover step 8. Every step publishes or creates something, so
+only the owner does them. Keep keys and tokens in the password manager, never in git.
+
+1. **Analytics Engine.** Nothing to create: the first data point creates the
+   dataset `meeting_mobayilo_usage`. If a deploy fails on the `USAGE` binding,
+   enable Analytics Engine once in the dashboard (Storage & databases →
+   Analytics Engine) and deploy again. Check after a few calls (step 2).
+2. **Read token for queries.** My Profile → API Tokens → Create Custom Token:
+   permission *Account → Account Analytics → Read*, this account only. Then
+   `export CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_ANALYTICS_TOKEN=…` and
+   `pnpm usage calls-per-day` (`pnpm usage` lists all saved queries).
+3. **Registry key + Worker secret.** With OpenSSL 3 (macOS: `brew install openssl@3`,
+   use `$(brew --prefix openssl@3)/bin/openssl`; LibreSSL cannot do Ed25519):
+   ```bash
+   openssl genpkey -algorithm Ed25519 -out mcp-registry-key.pem
+   echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in mcp-registry-key.pem -pubout -outform DER | tail -c 32 | base64)" \
+     | pnpm exec wrangler secret put MCP_REGISTRY_AUTH
+   curl -si https://meeting.mobayilo.com/.well-known/mcp-registry-auth   # 200 text/plain, v=MCPv1; …
+   ```
+   The registry fetches it from Google Cloud addresses: no WAF/bot challenge on that path.
+4. **Publish to the MCP Registry.** `brew install mcp-publisher`, then:
+   ```bash
+   pnpm registry:validate
+   mcp-publisher login http --domain meeting.mobayilo.com \
+     --private-key "$(openssl pkey -in mcp-registry-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
+   mcp-publisher publish
+   curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=com.mobayilo.meeting'
+   ```
+   HTTP proof on `meeting.mobayilo.com` grants `com.mobayilo.meeting/*` only. For a
+   new release, raise `version` in `server.json` and in `crates/meet-worker/Cargo.toml`
+   together (a test checks they match), deploy, then publish again.
+5. **Directory submissions.** Texts and links: `docs/marketing/listings.md`
+   (Smithery, PulseMCP, mcp.so, Glama, the UTCP list). Most directories also
+   read the official registry, so do step 4 first.
+6. **Launch posts.** `docs/marketing/` (index: `docs/marketing/index.md`):
+   article, Show HN, Product Hunt, 30-second demo script. Before posting, run
+   the [Health checks](#health-checks) and connect one real client from
+   https://meeting.mobayilo.com/agents.
+
+---
+
 ## Health Checks
 
 ```bash
@@ -207,6 +250,7 @@ curl -s "$B/api/v1/time?tz=Asia/Tokyo"             # {"success":true,…}
 curl -s $B/llms.txt | head -3
 curl -s $B/utcp | head -c 120; echo
 curl -s $B/.well-known/agent-card.json | head -c 120; echo
+curl -s -o /dev/null -w '%{http_code}\n' $B/agents   # 200 (Use with your AI)
 pnpm exec wrangler tail meeting-mobayilo            # live logs (Workers Logs in the dashboard)
 ```
 

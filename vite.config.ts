@@ -4,11 +4,14 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import { workerProxy } from "./scripts/worker-proxy.ts";
 
-// The app waits for the Rust core (src/wasm/*.wasm) before its first render.
-// Without a hint the browser would fetch the .wasm only after it has run the
-// main script. This adds <link rel="preload"> for it to the built index.html,
-// so both download in parallel. The attributes match the fetch() that
-// wasm-bindgen's init makes, so the browser reuses the preloaded response.
+// The planner waits for the Rust core (src/wasm/*.wasm) before its first
+// render. Without a hint the browser would fetch the .wasm only after it has
+// run the main script. This adds a <link rel="preload"> for it to the built
+// index.html, so both download in parallel. The attributes match the fetch()
+// that wasm-bindgen's init makes, so the browser reuses the preloaded
+// response. A tiny inline script adds the link, so the /agents page (no core,
+// see src/route.ts) does not download it; it runs in <head>, as early as a
+// static link would be found.
 function preloadWasm(): Plugin {
   let base = "/";
   return {
@@ -22,8 +25,12 @@ function preloadWasm(): Plugin {
       handler(_html, ctx): HtmlTagDescriptor[] {
         const wasm = Object.keys(ctx.bundle ?? {}).filter((f) => f.endsWith(".wasm"));
         return wasm.map((file) => ({
-          tag: "link",
-          attrs: { rel: "preload", href: `${base}${file}`, as: "fetch", type: "application/wasm", crossorigin: "" },
+          tag: "script",
+          children:
+            `if (!/^\\/agents\\/?$/.test(location.pathname)) {` +
+            ` const l = document.createElement("link"); l.rel = "preload"; l.as = "fetch";` +
+            ` l.type = "application/wasm"; l.crossOrigin = ""; l.href = ${JSON.stringify(`${base}${file}`)};` +
+            ` document.head.appendChild(l); }`,
           injectTo: "head",
         }));
       },

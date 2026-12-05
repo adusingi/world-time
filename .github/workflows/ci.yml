@@ -60,6 +60,9 @@ jobs:
             echo "::error::vite build printed a warning"
             exit 1
           fi
+      # server.json (MCP Registry entry) against the registry's JSON Schema.
+      - name: server.json schema
+        run: pnpm registry:validate
       # Builds the Worker with worker-build and checks the config, bindings
       # and asset upload, without talking to Cloudflare.
       - name: wrangler deploy --dry-run

@@ -87,7 +87,11 @@ Other scripts: `pnpm wasm` (Rust -> `src/wasm/`, gitignored), `pnpm preview`,
 
 meeting.mobayilo.com is a tool service for AI agents. No API key; about 60
 calls per minute per client. Tools: `find_meeting_times`, `convert_time`,
-`search_cities`, `get_current_time`, `create_share_link`.
+`search_cities`, `get_current_time`, `create_share_link`. Setup for Claude,
+Claude Code, ChatGPT, Cursor, VS Code, UTCP and REST: the page
+[`/agents`](https://meeting.mobayilo.com/agents) ("Use with your AI").
+Tool calls are counted without IP addresses or request content
+(`ARCHITECTURE.md` §7). The MCP Registry entry is `server.json`.
 
 | Endpoint | What |
 |---|---|

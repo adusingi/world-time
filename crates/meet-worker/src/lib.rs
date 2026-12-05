@@ -7,6 +7,9 @@
 //!   registry ([`registry`], [`tools`]), described by OpenAPI ([`openapi`]).
 //! - The agent surface, further views of the registry: the MCP server
 //!   ([`mcp`]) and the UTCP manual, A2A agent card and `llms.txt` ([`agents`]).
+//! - Usage metrics: one Analytics Engine data point per tool call, no
+//!   personal data ([`metrics`]); MCP Registry domain verification
+//!   ([`mcp_registry`]).
 //!
 //! Everything except `glue` is plain Rust over the [`host::Host`] trait and
 //! is tested natively with `cargo test`. `glue` (wasm32 only) adapts the
@@ -22,6 +25,8 @@ pub mod host;
 pub mod http;
 pub mod legacy;
 pub mod mcp;
+pub mod mcp_registry;
+pub mod metrics;
 pub mod openapi;
 pub mod registry;
 pub mod router;

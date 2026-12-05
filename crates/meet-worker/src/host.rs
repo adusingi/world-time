@@ -1,4 +1,5 @@
-//! What the routes need from the platform: clock, KV, cached HTTP, rate limit.
+//! What the routes need from the platform: clock, KV, cached HTTP, rate
+//! limit, usage metrics and Worker variables.
 //!
 //! The Worker implements [`Host`] over the Workers runtime (`glue.rs`); tests
 //! use an in-memory host. Implementations log the detail of a failure
@@ -7,6 +8,8 @@
 
 use async_trait::async_trait;
 use meet_core::jiff::Timestamp;
+
+use crate::metrics::DataPoint;
 
 /// A platform failure. The detail was already logged by the host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +41,17 @@ pub trait Host {
 
     /// Count one API call for `key`; false when the caller is over the limit.
     async fn rate_limit(&self, key: &str) -> Result<bool, HostError>;
+
+    /// Milliseconds on a monotonic-enough clock, for call latency. In a
+    /// Worker the clock moves only across I/O, so CPU time is not counted.
+    fn clock_ms(&self) -> f64;
+
+    /// Write one usage data point (Workers Analytics Engine). Fire and
+    /// forget: it never fails and never waits; errors are dropped.
+    fn record(&self, point: &DataPoint);
+
+    /// A Worker variable or secret; `None` when it is not set or empty.
+    fn var(&self, name: &str) -> Option<String>;
 }
 
 #[cfg(test)]
@@ -47,9 +61,10 @@ pub(crate) mod memory {
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
 
-    use super::{Host, HostError, Timestamp, async_trait};
+    use super::{DataPoint, Host, HostError, Timestamp, async_trait};
 
-    /// KV in a map, canned HTTP bodies, a fixed clock, a call budget.
+    /// KV in a map, canned HTTP bodies, a fixed clock, a call budget,
+    /// recorded data points and Worker variables.
     #[derive(Default)]
     pub struct MemoryHost {
         pub kv: RefCell<HashMap<String, String>>,
@@ -57,6 +72,11 @@ pub(crate) mod memory {
         pub fetched: RefCell<Vec<String>>,
         pub calls_left: Cell<Option<u32>>,
         pub broken_kv: bool,
+        pub recorded: RefCell<Vec<DataPoint>>,
+        pub vars: HashMap<String, String>,
+        /// Each `clock_ms` call returns the previous value plus this step.
+        pub clock_step_ms: f64,
+        pub clock: Cell<f64>,
     }
 
     #[async_trait(?Send)]
@@ -100,6 +120,19 @@ pub(crate) mod memory {
                     Ok(true)
                 }
             }
+        }
+
+        fn clock_ms(&self) -> f64 {
+            self.clock.set(self.clock.get() + self.clock_step_ms);
+            self.clock.get()
+        }
+
+        fn record(&self, point: &DataPoint) {
+            self.recorded.borrow_mut().push(point.clone());
+        }
+
+        fn var(&self, name: &str) -> Option<String> {
+            self.vars.get(name).filter(|v| !v.is_empty()).cloned()
         }
     }
 }

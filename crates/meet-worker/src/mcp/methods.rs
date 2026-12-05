@@ -16,19 +16,21 @@ use crate::registry::{TOOLS, ToolDef, tool};
 /// How long a client may cache `tools/list` and `server/discover` (1 hour).
 const TTL_MS: u64 = 3_600_000;
 
-/// Run `method` and return its result, serialized.
+/// Run `method` and return its result, serialized. A tool's own failure
+/// (a result with `isError`) sets `outcome` to its error code.
 pub async fn call(
     host: &dyn Host,
     era: Era,
     method: &str,
     params: &Map<String, Value>,
+    outcome: &mut &'static str,
 ) -> Result<Box<RawValue>, RpcError> {
     let mut result = match (method, era) {
         ("initialize", Era::Legacy) => initialize(host, params),
         ("server/discover", _) => discover(host, era),
         ("ping", _) => json!({}),
         ("tools/list", _) => tools_list(era),
-        ("tools/call", _) => return tools_call(host, era, params).await,
+        ("tools/call", _) => return tools_call(host, era, params, outcome).await,
         _ => {
             return Err(RpcError::new(
                 METHOD_NOT_FOUND,
@@ -162,6 +164,7 @@ async fn tools_call(
     host: &dyn Host,
     era: Era,
     params: &Map<String, Value>,
+    outcome: &mut &'static str,
 ) -> Result<Box<RawValue>, RpcError> {
     let name = params
         .get("name")
@@ -198,15 +201,18 @@ async fn tools_call(
             result_type,
             meta,
         }),
-        Err(err) => raw(&CallResult {
-            content: [TextContent {
-                kind: "text",
-                text: &format!("{}: {}", err.code, err.message),
-            }],
-            structured: None,
-            is_error: true,
-            result_type,
-            meta,
-        }),
+        Err(err) => {
+            *outcome = err.code;
+            raw(&CallResult {
+                content: [TextContent {
+                    kind: "text",
+                    text: &format!("{}: {}", err.code, err.message),
+                }],
+                structured: None,
+                is_error: true,
+                result_type,
+                meta,
+            })
+        }
     }
 }

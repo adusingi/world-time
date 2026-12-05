@@ -130,6 +130,7 @@ Two deployables share one Rust core: the React app (static assets) and the Worke
 | **Tool registry** | Each tool is defined once (name, agent description, schemas via `schemars`, handler): `find_meeting_times`, `convert_time`, `search_cities`, `get_current_time`, `create_share_link`. | `registry/`, `tools/` |
 | **REST API** | `/api/v1/*`: `{success, data}` / `{success, error:{code,message}}` envelope, CORS `*`, OpenAPI 3.1 at `/api/v1/openapi.json`. | `api.rs`, `openapi.rs` |
 | **Agent surface** | `/mcp` (MCP Streamable HTTP, stateless, eras 2026-07-28 and 2025-11-25/06-18/03-26), `/utcp` (UTCP 1.0 manual), `/.well-known/agent-card.json` (A2A 1.0), `/llms.txt`. All are views of the registry; a drift test keeps them equal. | `mcp/`, `agents/` |
+| **Distribution & metrics** | One Analytics Engine data point per tool call (`metrics/`, §7); `/.well-known/mcp-registry-auth` for the MCP Registry (`server.json`). The app's `/agents` page ("Use with your AI", `src/agents/`) shows humans how to connect each client. | `metrics/`, `mcp_registry.rs` |
 
 **Technologies:** React 19, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 4,
 `react-globe.gl` 2.x (Three.js / WebGL); Rust 2024 edition, `jiff` (bundled
@@ -139,8 +140,9 @@ tzdb), wasm-bindgen 0.2.130, workers-rs 0.9 (`worker-build`), wrangler 4.171+.
 
 ## 4. DATA STORES
 
-No databases or queues. Server side: one KV namespace (short links), the
-rate-limit counters, and the Cache API for city search. The rest is client-side:
+No databases or queues. Server side: one KV namespace (short links), usage
+data points (Analytics Engine), the rate-limit counters, and the Cache API for
+city search. The rest is client-side:
 
 | Store | Technology | Purpose / contents |
 |---|---|---|
@@ -149,6 +151,7 @@ rate-limit counters, and the Cache API for city search. The rest is client-side:
 | **`localStorage["world-time:theme"]`** | Browser localStorage (string) | Active theme id (applied before paint in `index.html`). |
 | **KV `SHARE_LINKS`** | Workers KV, id `9da2c1cb…` (binding in `wrangler.jsonc`) | Short share links: key = 7-char base62 id (SHA-256 of the value; grows on a collision), value = the meeting link's `m` string (≤ 4 KB, validated). No TTL. The same namespace the old Pages Functions wrote, so old links resolve (map D6). |
 | **Rate limit `API_RATE_LIMITER`** | Workers Rate Limiting binding (`namespace_id` in `wrangler.jsonc`) | Counters per client IP and Cloudflare location: 60 calls / 60 s for `/api/v1/*` and `/mcp`. Not in the dashboard. |
+| **Analytics Engine `USAGE`** | Dataset `meeting_mobayilo_usage`, 3-month retention | One data point per tool call (§7 lists the fields). Read with the SQL API (`pnpm usage`). |
 | **Edge cache** | Cache API in the Worker | `search_cities` upstream answers (Open-Meteo), 1 day. |
 | **Weather cache** | In-memory `Map` (module scope) in `useWeather.ts` | Per-coordinate weather with 30-min TTL; survives remounts within a session, never persisted. |
 | **`public/countries-110m.geojson`** | Static GeoJSON asset (177 country features) | Faint country landmasses under the globe arcs, and the land of the dial's polar map (projected once per page load in `dialMap.ts`). |
@@ -177,35 +180,11 @@ degradation (failures resolve to null → badges simply hide).
 
 ## 6. DEPLOYMENT & INFRASTRUCTURE
 
-- **Provider:** one Cloudflare Worker, `meeting-mobayilo`, with static assets
-  (`wrangler.jsonc` at the root: `main` = `crates/meet-worker/build/index.js`,
-  built by `worker-build --release`; assets `dist/`; `run_worker_first` for the
-  Worker routes; compatibility date `2026-12-01`; observability on).
-- **Build:** `pnpm build` → `pnpm wasm` (meet-wasm, `wasm-size` profile) → `tsc -b`
-  → `vite build` → `dist/`; then wrangler runs `worker-build` (meet-worker,
-  `release` profile, opt-level 3). Worker size: ~1.6 MiB, ~540 KiB gzip.
-- **CI/CD (GitHub Actions):** `ci.yml` on pull requests and feature-branch pushes
-  (fmt, clippy native + wasm32, `cargo test`, `pnpm build` with no warnings,
-  `wrangler deploy --dry-run`). `deploy.yml` runs the same checks on `main` and
-  `development`, then: `main` → `wrangler deploy` (production); `development` →
-  `wrangler versions upload --preview-alias development` (a Version URL on
-  workers.dev; production unchanged). Secrets: `CLOUDFLARE_API_TOKEN`,
-  `CLOUDFLARE_ACCOUNT_ID`. Cloudflare's Workers Builds image has no Rust, so
-  the build runs on GitHub.
-- **Promotion flow:** feature branch → `development` (preview version) →
-  fast-forward `main` (production deploy).
-- **Domain:** meeting.mobayilo.com moves from the old Pages project to the Worker
-  as a Custom Domain (owner cutover, `docs/RUNBOOK.md`). Until then production is
-  still the Pages project's last deployment.
-- **Monitoring/logging:** Workers Logs (`observability.enabled`, full sampling);
-  `wrangler tail` for live logs. Version URLs are not in Workers Logs.
-- **Rollback:** `wrangler rollback <version-id>` (code and assets; bindings stay).
-
-> **Bundle (2026-12-06):** main JS ~84 KB gzip; the WASM core ~209 KB gzip,
-> preloaded in parallel. The globe loads after the first paint as two lazy
-> chunks: `three` (~163 KB gzip) and `GlobeView` (~181 KB gzip). An alias drops
-> three.js's unused WebGPU build (`src/noWebgpu.ts`); the chunk warning limit is
-> 700 kB, with the reason in `vite.config.ts`.
+One Cloudflare Worker (`meeting-mobayilo`, `wrangler.jsonc`) with static assets,
+built and deployed by GitHub Actions (`main` → production, `development` →
+preview version). Bindings: KV `SHARE_LINKS`, rate limit `API_RATE_LIMITER`,
+Analytics Engine `USAGE`. Build, CI/CD, domain, monitoring, rollback and bundle
+sizes: **`docs/DEPLOYMENT.md`**. Steps to run: `docs/RUNBOOK.md`.
 
 ---
 
@@ -213,7 +192,8 @@ degradation (failures resolve to null → badges simply hide).
 
 - **Authentication / Authorization:** none. No accounts or sessions. The API and
   MCP are public and read-only, except that share links write to KV.
-- **Secrets:** none in the Worker. CI holds the Cloudflare API token as a GitHub
+- **Secrets:** one optional Worker secret, `MCP_REGISTRY_AUTH` (a public key
+  line; the private key stays with the owner). CI holds the Cloudflare API token as a GitHub
   secret (scoped: Workers scripts, KV, routes for mobayilo.com).
 - **Rate limits:** `/api/v1/*` and every `POST /mcp` count against
   `API_RATE_LIMITER` (60 per minute per client IP and location; HTTP 429 with
@@ -231,6 +211,18 @@ degradation (failures resolve to null → badges simply hide).
 - **Errors:** messages describe the input only; platform failures are logged and
   answered with a generic `internal_error`.
 - **Privacy:** HTTPS only; the server keeps only shared plans' city lists.
+- **Usage metrics (Analytics Engine `USAGE`):** one data point per tool call
+  (REST, UTCP, MCP `tools/call`) and per MCP `initialize`. Fields, and nothing
+  else: `index1` = `blob2` tool (or `initialize` / `unknown`), `blob1`
+  interface (`rest`/`utcp`/`mcp`; UTCP = header `x-meeting-client: utcp`, sent
+  by the manual's call templates), `blob3` outcome (`ok` or error code),
+  `blob4` latency bucket, `blob5` country (`cf.country`), `blob6`/`blob7` MCP
+  `clientInfo` name/version (sanitised, ≤ 64 bytes), `double1` latency ms. No
+  IP, no User-Agent, no arguments, results or bodies. Writes are fire and
+  forget; a failure is logged and dropped. Details: `crates/meet-worker/README.md`.
+- **MCP Registry proof:** `/.well-known/mcp-registry-auth` serves only the
+  public-key line from the secret `MCP_REGISTRY_AUTH` (404 when unset); the
+  private key stays with the owner.
 - **Frontend:** text rendering only (React escaping, no `dangerouslySetInnerHTML`).
 
 ---
@@ -296,4 +288,4 @@ clippy `unwrap_used`/`expect_used` warn). Files stay under ~300 lines.
 - **Project name:** world-time (Cloudflare Worker: `meeting-mobayilo`)
 - **Repository:** https://github.com/adusingi/world-time.git
 - **Primary contact:** adusingi · aimabled@gmail.com (git author)
-- **Date of last update:** 2026-12-06 (ticket 05: Worker + CI)
+- **Date of last update:** 2026-12-06 (ticket 06: usage metrics, MCP Registry, /agents)

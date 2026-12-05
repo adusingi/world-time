@@ -59,6 +59,21 @@ impl RpcError {
         }
     }
 
+    /// A stable name for the code, for usage metrics.
+    #[must_use]
+    pub fn code_name(&self) -> &'static str {
+        match self.code {
+            PARSE_ERROR => "parse_error",
+            INVALID_REQUEST => "invalid_request",
+            METHOD_NOT_FOUND => "method_not_found",
+            INVALID_PARAMS => "invalid_params",
+            HEADER_MISMATCH => "header_mismatch",
+            UNSUPPORTED_PROTOCOL_VERSION => "unsupported_version",
+            RATE_LIMITED => "rate_limited",
+            _ => "internal_error",
+        }
+    }
+
     /// The HTTP status. Modern clients (2026-07-28) get the statuses the
     /// spec names (400, 404 for an unknown method). Legacy clients get
     /// method-level errors with 200, because their SDKs only read a
