@@ -3,10 +3,17 @@ type: Map
 title: "Map: Rust core + agent-ready world-time"
 description: Why and how world-time moves its logic to Rust and becomes callable by agents, with decisions, architecture and ticket order.
 tags: [rust, wasm, cloudflare-workers, mcp, utcp, a2a, agents]
-timestamp: 2026-12-06T01:16:43+09:00
+timestamp: 2026-12-06T02:39:55+09:00
 ---
 
 # Map: Rust core + agent-ready world-time
+
+## Status (2026-12-06)
+
+- Tickets 01–04: done and merged into `development`.
+- Ticket 05: local part done on `chore/ci-cutover` (CI, root Worker config, docs);
+  `blocked-on-owner` for the cutover. Production is still the Pages project.
+- Owner steps, in order: `docs/RUNBOOK.md` → "Cutover" (0–8) and "Rollback".
 
 ## Thesis
 

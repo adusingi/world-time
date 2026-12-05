@@ -1,0 +1,88 @@
+# TASKS-ARCHIVE.md — World Time
+*Shipped blocks moved out of `docs/TASKS.md` to keep it short (2026-12-06).*
+
+---
+
+## ✅ Mobile Layout — Footer Above Sphere — 2026-06-27
+**Objective:** On mobile, stack the page as footer → sphere → converter so the
+globe and its controls read naturally above the time converter.
+**Branch:** `development` (committed directly per owner request)
+
+### Phase 1 — Stacking order ✅
+- [x] `src/WorldTime.tsx` — drop the `order-*` overrides so the globe column
+      precedes the converter in DOM order (globe-first on mobile, globe-left on desktop)
+- [x] `src/WorldTime.tsx` — move the footer (GitHub, Buy Me a Coffee, theme
+      switcher) above the sphere on mobile via `order-first`, reverting to
+      `lg:order-none` so desktop keeps it pinned at the bottom of the sticky column
+
+**Test checklist**
+- [x] Mobile renders footer, then sphere, then converter top-to-bottom
+- [x] Desktop (`lg:`) keeps globe + footer in the left sticky column, converter on the right
+- [x] `pnpm build` passes (tsc + vite build green)
+
+**Exit criteria:** Mobile ordering matches the requested footer → sphere → converter
+layout without regressing the desktop two-column view. ✅
+
+---
+
+## ✅ Dev Tunnel Access — 2026-06-27
+**Objective:** Let the Vite dev server be reached through Cloudflare quick tunnels.
+**Branch:** `development`
+
+### Done ✅
+- [x] `vite.config.ts` — add `server.allowedHosts: [".trycloudflare.com"]` so any
+      random `*.trycloudflare.com` subdomain is accepted
+
+**Test checklist**
+- [x] Dev server loads over a `*.trycloudflare.com` URL without the blocked-host error
+
+**Exit criteria:** Sharing the dev server via `cloudflared` no longer requires a
+per-URL config edit. ✅
+
+---
+
+## ✅ Paper Theme — 2026-07-14
+**Objective:** Add a light theme with an actually-white background/panel — the
+three existing light themes (catppuccin latte, solarized light, rose pine
+dawn) are all deliberately tinted off-whites. Mirrors the same addition made
+to `@mobayilo/themes` in the design-system repo (world-time hasn't migrated
+onto the shared package yet, so the palette is kept in sync by hand).
+**Branch:** `feat/paper-theme`
+
+### Done ✅
+- [x] `src/themes.ts` — add `paper` to the `THEMES` list (light group)
+- [x] `src/index.css` — add `html[data-theme="paper"]` colour block: true
+      `#ffffff` background/panel, foreground echoing mobayilo's own
+      `#0f172a` background, accent the same green darkened for AA contrast
+      on white
+
+**Test checklist**
+- [x] `pnpm build` passes (tsc + vite build green)
+- [x] "paper" appears in the theme switcher's light group and applies
+      correctly via `data-theme`
+
+**Exit criteria:** Theme switcher offers a true-white option alongside the
+three tinted light themes. ✅
+
+---
+
+## ✅ Theme Switcher Modal Stacking Fix — 2026-07-15
+**Objective:** The open theme switcher modal rendered underneath the converter
+column: the overlay lives in the footer inside the `lg:sticky` left column,
+and `position: sticky` creates a stacking context that trapped its
+`z-index: 40`.
+**Branch:** `feat/paper-theme` (shipped with the paper theme)
+
+### Done ✅
+- [x] `src/ThemeSwitcher.tsx` — render the open overlay through
+      `createPortal(..., document.body)` so it escapes every ancestor
+      stacking context
+
+**Test checklist**
+- [x] `pnpm build` passes (tsc + vite build green)
+- [x] Verified in-browser: modal + backdrop blur fully cover both columns
+
+**Exit criteria:** Theme modal overlays the whole page regardless of layout
+stacking contexts. ✅
+
+---

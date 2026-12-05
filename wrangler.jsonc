@@ -1,13 +1,64 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Rust Worker of meeting.mobayilo.com (crates/meet-worker, map decision
+  // D3). It serves the Vite app from dist/ and the API and agent routes.
+  // It replaces the Pages project `meeting-mobayilo` (see docs/RUNBOOK.md,
+  // "Cutover"). Workers and Pages projects are separate products, so the
+  // shared name is allowed; the RUNBOOK explains why we keep it.
   "name": "meeting-mobayilo",
-  "compatibility_date": "2026-06-16",
-  // Static Vite build output — this makes it a Cloudflare Pages project.
-  "pages_build_output_dir": "dist",
-  // Short share links: id -> meeting-link `m` value (see functions/api/share.js).
-  // Production and preview deployments share this namespace; ids are content
-  // hashes, so a preview can never overwrite a production link.
+  "main": "crates/meet-worker/build/index.js",
+  // The newest date the pinned wrangler's local runtime (workerd 1.20261201)
+  // supports; raise it when wrangler is upgraded. workers-rs 0.9 needs a
+  // runtime with `cloudflare:workers` tracing (wrangler >= 4.171).
+  "compatibility_date": "2026-12-01",
+  // worker-build compiles the crate to wasm and writes
+  // crates/meet-worker/build/index.js. `wrangler dev` reruns it when a Rust
+  // source of the Worker changes. Watch only the src/ folders: the build
+  // output is under crates/ too, and watching it rebuilds forever.
+  // Run `pnpm build` first: it writes dist/.
+  "build": {
+    "command": "worker-build --release crates/meet-worker",
+    "watch_dir": ["crates/meet-core/src", "crates/meet-worker/src"]
+  },
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only these paths reach the Worker before the assets. Everything else is
+    // served from dist/ (SPA fallback for client-side routes).
+    "run_worker_first": [
+      "/api/*",
+      "/geo",
+      "/s/*",
+      "/mcp",
+      "/utcp",
+      "/llms.txt",
+      "/.well-known/agent-card.json"
+    ]
+  },
+  // Short share links: the SAME namespace as the old Pages project, so links
+  // already shared keep working (map decision D6).
   "kv_namespaces": [
     { "binding": "SHARE_LINKS", "id": "9da2c1cb31b74ba691c888f1da292e2d" }
-  ]
+  ],
+  // Rate limit for /api/v1 and /mcp: 60 calls per minute per client IP and
+  // Cloudflare location. namespace_id is a positive integer that the account
+  // picks; it must not be used by another Worker's rate limiter. The owner
+  // confirms it before the first deploy (RUNBOOK, cutover step 2).
+  "ratelimits": [
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
+  // workers.dev serves the first deploy, before the custom domain moves.
+  // Version URLs: `wrangler versions upload` on development gives
+  // https://development-meeting-mobayilo.<subdomain>.workers.dev (deploy.yml).
+  // Both are set explicitly: their defaults change once `routes` exist.
+  "workers_dev": true,
+  "preview_urls": true,
+  // No `routes` yet: meeting.mobayilo.com still points at the Pages project.
+  // Cutover step 6 in docs/RUNBOOK.md adds the custom domain here.
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
 }

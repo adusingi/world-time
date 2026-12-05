@@ -1,15 +1,17 @@
 # ARCHITECTURE.md
 
-> Authoritative reference for the **world-time** codebase. A new engineer should be
-> able to understand the whole system from this document alone.
+> Authoritative reference for **world-time**: the whole system in one document.
 
-**TL;DR:** A client-side single-page app with a tiny edge backend. A live
-world-clock / meeting-time planner with a world-time dial and a 3D globe. React 19 +
-TypeScript (strict) + Vite 6 + Tailwind 4, deployed as a static site to Cloudflare
-Pages. City search and weather are fetched directly from the browser against free,
-keyless, CORS-enabled Open-Meteo APIs; user preferences persist in `localStorage`.
-The only server code is three small Pages Functions: `/geo` (edge geolocation) and
-the short share links (`/api/share`, `/s/:id`, stored in Workers KV).
+**TL;DR:** A live world-clock / meeting-time planner (world-time dial, 3D globe)
+that agents can also call. React 19 + TypeScript (strict) + Vite 6 + Tailwind 4 in
+the browser; all domain logic (time-zone maths, best-time search, share links) is
+one Rust crate, `meet-core`, used by the browser through WASM and by the server.
+One **Cloudflare Worker in Rust** (`crates/meet-worker`, workers-rs) serves the
+static app and the server routes: `/geo`, short share links (`/api/share`,
+`/s/:id`, Workers KV), the REST API `/api/v1/*` and the agent surface (`/mcp`,
+`/utcp`, `/.well-known/agent-card.json`, `/llms.txt`). City search and weather
+come straight from the browser (keyless Open-Meteo); preferences live in
+`localStorage`. GitHub Actions builds and deploys.
 
 ---
 
@@ -18,106 +20,92 @@ the short share links (`/api/share`, `/s/:id`, stored in Workers KV).
 ```
 world-time/
 ├── index.html                 # Vite HTML entry; mounts #root
-├── package.json               # Scripts + deps (npm, type: module)
-├── package-lock.json          # npm lockfile (source of truth for installs)
+├── package.json               # Scripts + deps (pnpm, type: module)
+├── pnpm-lock.yaml             # Lockfile (source of truth for installs)
+├── Cargo.toml / Cargo.lock    # Rust workspace: crates/meet-core, meet-wasm, meet-worker
 ├── tsconfig.json              # TypeScript strict config (bundler resolution)
-├── vite.config.ts             # Vite: React + Tailwind plugins
-├── wrangler.jsonc             # Cloudflare Pages project config
-├── README.md                  # Stub
-├── NOTES.md                   # Prototype/design decision log (history)
-├── ARCHITECTURE.md            # This document
-├── public/
-│   └── countries-110m.geojson # World country polygons (faint globe landmasses)
+├── vite.config.ts             # Vite: React + Tailwind, wasm preload, chunks
+├── wrangler.jsonc             # The Cloudflare Worker (crates/meet-worker)
+├── .github/                   # CI (ci.yml), deploy (deploy.yml), setup action
+├── crates/                    # meet-core (domain), meet-wasm (browser), meet-worker
+├── scripts/                   # build-wasm.mjs (pnpm wasm), agent-smoke/ (MCP, UTCP)
+├── fixtures/                  # Golden JSON from the old TS code (meet-core tests)
+├── README.md                  # Overview, getting started, agent endpoints
+├── NOTES.md, docs/            # Design log; PRD, PLANNING, RUNBOOK, TASKS, rust-agent/
+├── public/countries-110m.geojson  # Country polygons (globe + dial map)
 └── src/
-    ├── main.tsx               # ReactDOM entry — createRoot + StrictMode
-    ├── App.tsx                # Trivial shell → renders <WorldTime/>
+    ├── main.tsx / App.tsx     # ReactDOM entry (awaits initCore) → <WorldTime/>
     ├── index.css              # Tailwind import, Space Mono font, theme tweaks
     ├── WorldTime.tsx          # Two-column layout shell (dial or globe | converter)
     ├── ViewToggle.tsx         # Dial ⇄ Globe toggle + persisted choice
-    │
     ├── useConverter.ts        # ★ Core state hook (single source of truth)
     ├── cityColors.ts          # Per-city colour (list + dial); source amber
     ├── core.ts                # ★ Only importer of the Rust core (src/wasm/, gitignored)
     ├── timezone.ts            # Intl display formatting (time, weekday, date, abbr)
-    │
-    ├── WorldDial.tsx          # Left column (default): world-time watch dial
-    ├── DialParts.tsx          # Dial drawing parts: city labels, crown, hands
-    ├── DialMap.tsx            # Dial face: north-polar map, night shadow, city dots
-    ├── dialMap.ts             # Polar projection, land path, sun + terminator maths
-    ├── dialModel.ts           # Dial geometry: city angles, ring, label tracks
-    ├── referenceCities.ts     # 24-zone reference cities for the dial's outer ring
-    ├── useDialInput.ts        # Dial gestures: ring drag, crown, wheel, keys
-    ├── useDialMotion.ts       # Ring rotation tween + 4 Hz seconds hand
-    ├── GlobeView.tsx          # Left column (alternative): 3D globe + arcs
+    ├── WorldDial.tsx          # Left column (default): world-time watch dial, with
+    │                          #   DialParts/DialMap.tsx, dialModel/dialMap.ts,
+    │                          #   referenceCities.ts, useDialInput/useDialMotion.ts
+    ├── GlobeView.tsx          # Left column (alternative): 3D globe + arcs (lazy)
+    ├── noWebgpu.ts            # Stub for three.js's unused WebGPU build (vite alias)
     ├── ConverterPanel.tsx     # Right column: hero, settings line, overlap, add-city
     ├── MeetingTimeline.tsx    # Planner timeline (work-hour bands, now-line)
-    │
-    ├── CitySearch.tsx         # City picker (bundled list + live geocoding)
-    ├── cities.ts              # City type, bundled defaults, coord-key identity
-    ├── geocode.ts             # Open-Meteo geocoding (worldwide city search)
-    │
-    ├── useWeather.ts          # Batched weather hook (30-min cache)
-    └── weather.ts             # Open-Meteo forecast + WMO code → icon/label
+    ├── CitySearch.tsx         # City picker: cities.ts (bundled, City type) + geocode.ts
+    ├── shareLink.ts / clipboard.ts  # Short share links ("Share plan")
+    └── weather.ts / useWeather.ts   # Open-Meteo forecast (batched, 30-min cache)
 ```
-
-Layers:
-- **Shell/layout:** `index.html`, `main.tsx`, `App.tsx`, `WorldTime.tsx`, `index.css`
-- **State + domain logic:** `useConverter.ts`, `core.ts` (→ Rust `crates/meet-core` via `crates/meet-wasm`), `timezone.ts`, `cities.ts`
-- **View components:** `WorldDial.tsx` (+ `DialParts.tsx`, `DialMap.tsx`, `dialModel.ts`, `dialMap.ts`, `referenceCities.ts`, `useDialInput.ts`, `useDialMotion.ts`), `ViewToggle.tsx`, `GlobeView.tsx`, `ConverterPanel.tsx`, `MeetingTimeline.tsx`, `CitySearch.tsx`
-- **External data:** `geocode.ts`, `weather.ts`, `useWeather.ts`, `public/countries-110m.geojson`
 
 ---
 
 ## 2. HIGH-LEVEL SYSTEM DIAGRAM
 
-There is no backend; the browser is the entire runtime. External calls go directly
-to third-party APIs (all CORS-enabled, no keys).
+One Worker serves everything on meeting.mobayilo.com. Static files come from
+its assets (no Worker code runs); only the routes in `run_worker_first` reach
+the Rust code. The browser also calls Open-Meteo directly.
 
 ```mermaid
 graph TD
-  User([User / Browser])
+  User([Browser])
+  Agent([AI agent / MCP or UTCP client])
 
-  subgraph SPA["Static SPA (Cloudflare Pages CDN)"]
-    WT[WorldTime shell]
-    UC[useConverter — state]
-    WD[WorldDial]
-    GV[GlobeView]
-    CP[ConverterPanel]
-    MT[MeetingTimeline]
-    CS[CitySearch]
-    UW[useWeather]
-    TZ[core.ts — Rust meet-core via WASM]
+  subgraph CF["Cloudflare Worker meeting-mobayilo (wrangler.jsonc)"]
+    ASSETS[Static assets: dist/ — SPA fallback]
+    RW[Rust Worker crates/meet-worker]
+    REG[Tool registry — 5 tools]
+    CORE[meet-core]
+    RW --> REG --> CORE
   end
 
-  User --> WT
-  WT --> UC
-  UC <--> WD
-  UC --> GV
-  UC --> CP
-  CP --> MT
-  CP --> CS
-  CP --> UW
-  UC --> TZ
-
-  CS -->|"GET geocoding-api.open-meteo.com"| OM1[(Open-Meteo Geocoding)]
-  UW -->|"GET api.open-meteo.com/v1/forecast"| OM2[(Open-Meteo Forecast)]
-  GV -->|"fetch /countries-110m.geojson"| ASSET[(Static asset)]
-  UC <-->|read/write| LS[(localStorage: world-time:v2)]
-  WT <-->|read/write| LSV[(localStorage: world-time:view)]
+  subgraph SPA["React app (in the browser)"]
+    UC[useConverter — state]
+    VIEWS[WorldDial / GlobeView / ConverterPanel]
+    WASM[core.ts — meet-core via WASM]
+    UC --> VIEWS
+    UC --> WASM
+  end
+  User -->|"/, /assets/*, deep links"| ASSETS
+  User -->|"/geo, /api/share, /s/:id"| RW
+  Agent -->|"/mcp, /utcp, /api/v1/*, agent card, llms.txt"| RW
+  ASSETS --> SPA
+  RW <-->|SHARE_LINKS| KV[(Workers KV)]
+  RW -->|API_RATE_LIMITER| RL[(Rate limiting binding)]
+  RW -->|"search_cities (edge-cached)"| OM1
+  SPA -->|"GET geocoding-api.open-meteo.com"| OM1[(Open-Meteo Geocoding)]
+  SPA -->|"GET api.open-meteo.com/v1/forecast"| OM2[(Open-Meteo Forecast)]
+  UC <-->|read/write| LS[(localStorage)]
 ```
 
-Data flow: user input → `useConverter` (the single state store) → derived `rows[]`
-(each city's formatted time, hour diff, source flag) → consumed identically by the
-dial or the globe (left) and the converter panel (hero, timeline). The dial is
-also an input: dragging its ring or turning its crown calls the same
-`pickInstant` / `goLive` as the timeline and the "Now" button. Adding/removing a city or
-changing the source updates both halves in lock-step.
+UI data flow: input → `useConverter` (single state store) → derived `rows[]` →
+the dial or globe and the converter panel, in lock-step. The dial is also an
+input (ring, crown → the same `pickInstant` / `goLive` as the timeline).
+Agent data flow: request → route → tool registry → `meet-core` → JSON.
 
 ---
 
 ## 3. CORE COMPONENTS
 
-This is a single frontend app — no microservices or workers. Its internal modules:
+Two deployables share one Rust core: the React app (static assets) and the Worker.
+
+**Frontend modules:**
 
 | Component | Purpose | Entry file |
 |---|---|---|
@@ -130,28 +118,38 @@ This is a single frontend app — no microservices or workers. Its internal modu
 | **City colours** | One colour per city, shared by the planner list (name) and the dial (name, local time, triangle marker, reading line, map dot). Source = amber (`--city-source`); targets take `--city-1…10` in list order (`Row.color`, set in `useConverter`). Light themes override the palette with deeper tones. The dial marks another-day times with an amber `+1`/`−1`. The globe keeps a hex amber (`SOURCE_HEX`; WebGL can't read CSS vars). | `cityColors.ts`, `index.css` |
 | **Planner timeline** | Per-city 24h track with working-hour bands projected onto the source-day axis, orange "now" line, dashed "planned" line, click-to-set, off-day date labels. | `MeetingTimeline.tsx` |
 | **City search** | Bundled cities (instant/offline) merged with live Open-Meteo geocoding for any city worldwide; dedupe by coordinate. | `CitySearch.tsx`, `geocode.ts`, `cities.ts` |
-| **Share links** | "Share plan" copies a short link (`/s/<id>`, ~35 chars). `src/shareLink.ts` builds the `m` value (every city's name, country, tz, coordinates; the wire format is written and read by Rust `meet_core::encode_share_value` / `parse_share_query`, which skip malformed or unknown-zone cities); `POST /api/share` stores it in KV under a content-hash id (same cities → same link; never expires); `GET /s/<id>` 302-redirects to `/?m=<value>`, which `parseSharedCities` opens. If the API is unreachable, the long `?m=` link is copied instead. `src/clipboard.ts` keeps the copy inside the click (Safari). | `shareLink.ts`, `clipboard.ts`, `functions/api/share.js`, `functions/s/[id].js`, `functions/_lib/shortLinks.js` |
+| **Share links** | "Share plan" copies a short link (`/s/<id>`, ~35 chars). `src/shareLink.ts` builds the `m` value (every city's name, country, tz, coordinates; the wire format is written and read by Rust `meet_core::encode_share_value` / `parse_share_query`, which skip malformed or unknown-zone cities); `POST /api/share` stores it in KV under a content-hash id (same cities → same link; never expires); `GET /s/<id>` 302-redirects to `/?m=<value>`, which `parseSharedCities` opens. If the API is unreachable, the long `?m=` link is copied instead. `src/clipboard.ts` keeps the copy inside the click (Safari). | `shareLink.ts`, `clipboard.ts`, `crates/meet-worker/src/legacy.rs`, `shortlinks.rs` |
 | **Weather** | One batched forecast call for all visible cities, WMO-code decoding, 30-min module cache. | `useWeather.ts`, `weather.ts` |
 
-**Technologies:** React 19, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 4
-(`@tailwindcss/vite`), `react-globe.gl` 2.x (Three.js / WebGL), Space Mono webfont.
+**Worker (`crates/meet-worker`, details in its README):**
 
-**Deployment method:** static build (`dist/`) served by Cloudflare Pages CDN. No
-server-side rendering, no runtime server.
+| Component | Purpose | Entry file |
+|---|---|---|
+| **Router** | Routes in `run_worker_first` reach Rust; the rest is static assets with SPA fallback. `glue.rs` is the only wasm32-only code (Request, KV, Cache, fetch, rate limiter behind a `Host` trait); everything else is tested natively. | `router.rs`, `glue.rs`, `host.rs` |
+| **Legacy routes** | `/geo` (edge geolocation from `request.cf`), `POST /api/share`, `GET /s/:id`: the old Pages Functions' shapes, byte-identical short-link ids. | `legacy.rs`, `shortlinks.rs` |
+| **Tool registry** | Each tool is defined once (name, agent description, schemas via `schemars`, handler): `find_meeting_times`, `convert_time`, `search_cities`, `get_current_time`, `create_share_link`. | `registry/`, `tools/` |
+| **REST API** | `/api/v1/*`: `{success, data}` / `{success, error:{code,message}}` envelope, CORS `*`, OpenAPI 3.1 at `/api/v1/openapi.json`. | `api.rs`, `openapi.rs` |
+| **Agent surface** | `/mcp` (MCP Streamable HTTP, stateless, eras 2026-07-28 and 2025-11-25/06-18/03-26), `/utcp` (UTCP 1.0 manual), `/.well-known/agent-card.json` (A2A 1.0), `/llms.txt`. All are views of the registry; a drift test keeps them equal. | `mcp/`, `agents/` |
+
+**Technologies:** React 19, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 4,
+`react-globe.gl` 2.x (Three.js / WebGL); Rust 2024 edition, `jiff` (bundled
+tzdb), wasm-bindgen 0.2.130, workers-rs 0.9 (`worker-build`), wrangler 4.171+.
 
 ---
 
 ## 4. DATA STORES
 
-No databases or queues. One server-side KV store (short links); the rest is
-client-side:
+No databases or queues. Server side: one KV namespace (short links), the
+rate-limit counters, and the Cache API for city search. The rest is client-side:
 
 | Store | Technology | Purpose / contents |
 |---|---|---|
 | **`localStorage["world-time:v2"]`** | Browser localStorage (JSON) | Durable preferences: `{ source: City, targets: City[], hour12: boolean }`. Full `City` objects are stored so searched cities survive reloads. Date/time intentionally reset each visit (per-task). Corrupt/missing data falls back to defaults; validated via `isCity()` (Rust: right shape, a name, finite coordinates, a known IANA zone). |
 | **`localStorage["world-time:view"]`** | Browser localStorage (string) | Left-column view: `"dial"` (default) or `"globe"`. Anything else falls back to the dial. |
 | **`localStorage["world-time:theme"]`** | Browser localStorage (string) | Active theme id (applied before paint in `index.html`). |
-| **KV `SHARE_LINKS`** | Cloudflare Workers KV (binding in `wrangler.jsonc`) | Short share links: key = 7-char base62 id (SHA-256 of the value; grows on a collision), value = the meeting link's `m` string (≤ 4 KB, validated). No TTL. Only first-party server-side store. |
+| **KV `SHARE_LINKS`** | Workers KV, id `9da2c1cb…` (binding in `wrangler.jsonc`) | Short share links: key = 7-char base62 id (SHA-256 of the value; grows on a collision), value = the meeting link's `m` string (≤ 4 KB, validated). No TTL. The same namespace the old Pages Functions wrote, so old links resolve (map D6). |
+| **Rate limit `API_RATE_LIMITER`** | Workers Rate Limiting binding (`namespace_id` in `wrangler.jsonc`) | Counters per client IP and Cloudflare location: 60 calls / 60 s for `/api/v1/*` and `/mcp`. Not in the dashboard. |
+| **Edge cache** | Cache API in the Worker | `search_cities` upstream answers (Open-Meteo), 1 day. |
 | **Weather cache** | In-memory `Map` (module scope) in `useWeather.ts` | Per-coordinate weather with 30-min TTL; survives remounts within a session, never persisted. |
 | **`public/countries-110m.geojson`** | Static GeoJSON asset (177 country features) | Faint country landmasses under the globe arcs, and the land of the dial's polar map (projected once per page load in `dialMap.ts`). |
 
@@ -163,13 +161,12 @@ collapse to one.
 
 ## 5. EXTERNAL INTEGRATIONS
 
-All third-party calls are made **directly from the browser** — no proxy, no API
-keys. Chosen specifically because each endpoint is CORS-enabled (`access-control-
-allow-origin: *`), which is what lets this remain a pure static site.
+The browser calls these directly (CORS-enabled, no API keys). The Worker calls
+Open-Meteo Geocoding only for the `search_cities` tool, cached at the edge.
 
 | Service | Purpose | Method | Reference |
 |---|---|---|---|
-| **Open-Meteo Geocoding** | Worldwide city search → returns name, country, IANA timezone, lat/lon, population | `GET https://geocoding-api.open-meteo.com/v1/search?name=&count=&language=en&format=json` | `geocode.ts` |
+| **Open-Meteo Geocoding** | Worldwide city search → returns name, country, IANA timezone, lat/lon, population | `GET https://geocoding-api.open-meteo.com/v1/search?name=&count=&language=en&format=json` | `geocode.ts`, `tools/search_cities.rs` |
 | **Open-Meteo Forecast** | Current weather (temperature + WMO weather code) for all visible cities in one batched request (comma-separated lat/lon lists) | `GET https://api.open-meteo.com/v1/forecast?latitude=&longitude=&current=temperature_2m,weathercode` | `weather.ts` |
 | **Google Fonts** | Space Mono webfont (slab-serif numerals for the hero clock, dates, timeline) | CSS `@import` | `index.css` |
 
@@ -180,89 +177,85 @@ degradation (failures resolve to null → badges simply hide).
 
 ## 6. DEPLOYMENT & INFRASTRUCTURE
 
-- **Provider:** Cloudflare Pages (static hosting + global CDN). Project name in
-  config: `meeting-mobayilo` (`wrangler.jsonc`).
-- **Build output:** `dist/` (`pages_build_output_dir: "dist"`); compatibility date `2026-06-16`.
-- **Build:** `pnpm build` → `pnpm wasm` (Rust → `src/wasm/`, needs Rust + the
-  `wasm32-unknown-unknown` target + `wasm-bindgen-cli` at the `Cargo.lock` version)
-  → `tsc -b` (type-check) → `vite build`. The Pages Git-integration image has no
-  Rust, so ticket 05 moves the build to CI before this reaches `main`.
-- **Deploy:** Cloudflare Pages **Git integration** — Cloudflare builds every push
-  to GitHub: `main` → production (https://meeting.mobayilo.com), other branches →
-  preview (`<id>.meeting-mobayilo.pages.dev`). `npm run deploy` (`wrangler pages
-  deploy` of `dist/`) is only an untested manual fallback. See `docs/RUNBOOK.md`.
-- **Promotion flow (convention):** feature branch → `development` → fast-forward
-  `main`. Pushing `main` to GitHub (`origin`) is what publishes production.
-- **Containers:** none (no Docker).
-- **CI/CD:** no pipeline committed (no `.github/workflows`, Jenkinsfile, etc.);
-  Cloudflare's Git integration runs the build on each push. The effective
-  pre-push gate is a green `npm run build` (TS strict + Vite). There is
-  no `lint` or `test` script.
-- **Monitoring/logging:** none configured (relies on Cloudflare Pages defaults).
+- **Provider:** one Cloudflare Worker, `meeting-mobayilo`, with static assets
+  (`wrangler.jsonc` at the root: `main` = `crates/meet-worker/build/index.js`,
+  built by `worker-build --release`; assets `dist/`; `run_worker_first` for the
+  Worker routes; compatibility date `2026-12-01`; observability on).
+- **Build:** `pnpm build` → `pnpm wasm` (meet-wasm, `wasm-size` profile) → `tsc -b`
+  → `vite build` → `dist/`; then wrangler runs `worker-build` (meet-worker,
+  `release` profile, opt-level 3). Worker size: ~1.6 MiB, ~540 KiB gzip.
+- **CI/CD (GitHub Actions):** `ci.yml` on pull requests and feature-branch pushes
+  (fmt, clippy native + wasm32, `cargo test`, `pnpm build` with no warnings,
+  `wrangler deploy --dry-run`). `deploy.yml` runs the same checks on `main` and
+  `development`, then: `main` → `wrangler deploy` (production); `development` →
+  `wrangler versions upload --preview-alias development` (a Version URL on
+  workers.dev; production unchanged). Secrets: `CLOUDFLARE_API_TOKEN`,
+  `CLOUDFLARE_ACCOUNT_ID`. Cloudflare's Workers Builds image has no Rust, so
+  the build runs on GitHub.
+- **Promotion flow:** feature branch → `development` (preview version) →
+  fast-forward `main` (production deploy).
+- **Domain:** meeting.mobayilo.com moves from the old Pages project to the Worker
+  as a Custom Domain (owner cutover, `docs/RUNBOOK.md`). Until then production is
+  still the Pages project's last deployment.
+- **Monitoring/logging:** Workers Logs (`observability.enabled`, full sampling);
+  `wrangler tail` for live logs. Version URLs are not in Workers Logs.
+- **Rollback:** `wrangler rollback <version-id>` (code and assets; bindings stay).
 
-> **Bundle (2026-12-06):** main JS ~84 KB gzip; the WASM core ~208 KB gzip
-> (~165 KB brotli, about 50 KB of it the tz database), preloaded in parallel; the
-> globe chunk (Three.js) ~523 KB gzip, loaded after the first paint
-> (`React.lazy` in `WorldTime.tsx`). It still trips Vite's 500 KB chunk warning.
+> **Bundle (2026-12-06):** main JS ~84 KB gzip; the WASM core ~209 KB gzip,
+> preloaded in parallel. The globe loads after the first paint as two lazy
+> chunks: `three` (~163 KB gzip) and `GlobeView` (~181 KB gzip). An alias drops
+> three.js's unused WebGPU build (`src/noWebgpu.ts`); the chunk warning limit is
+> 700 kB, with the reason in `vite.config.ts`.
 
 ---
 
 ## 7. SECURITY CONSIDERATIONS
 
-- **Authentication / Authorization:** none. No accounts, sessions, JWT, OAuth, or
-  API keys — the app is anonymous and read-only against public APIs.
-- **Secrets:** none. All external APIs are keyless and public; nothing sensitive
-  ships in the bundle.
-- **Transport:** all external requests are HTTPS; Cloudflare Pages serves the site
-  over TLS.
-- **Data privacy:** the user's chosen cities/preferences live in their own browser
-  `localStorage`. The only data sent to a first-party server is the city list of a
-  plan the user chooses to share (stored in KV as a short link; no user identity).
-- **Short-link abuse:** `POST /api/share` is open and unauthenticated. It accepts
-  only the meeting-link character set and ≤ 4 KB, and ids are content hashes, so it
-  can't overwrite links or store arbitrary content. Repeat writes of the same plan
-  are free (dedupe). No rate limit yet; KV free-tier writes cap at 1,000/day.
-- **Input handling:** search input is sent URL-encoded to Open-Meteo; responses are
-  rendered as text (React escaping), no `dangerouslySetInnerHTML`.
-- **Middleware/guards:** none; the Pages Functions validate their own input.
+- **Authentication / Authorization:** none. No accounts or sessions. The API and
+  MCP are public and read-only, except that share links write to KV.
+- **Secrets:** none in the Worker. CI holds the Cloudflare API token as a GitHub
+  secret (scoped: Workers scripts, KV, routes for mobayilo.com).
+- **Rate limits:** `/api/v1/*` and every `POST /mcp` count against
+  `API_RATE_LIMITER` (60 per minute per client IP and location; HTTP 429 with
+  code `rate_limited` or JSON-RPC `-32000`). If the limiter itself fails, the
+  call goes through (fail open). The legacy `POST /api/share` is not rate limited
+  (KV free tier: 1,000 writes/day).
+- **MCP Origin rule (DNS-rebinding defence):** a request with a browser `Origin`
+  must come from the site's own origin or from `localhost` / `127.0.0.1`, else
+  403. Agents send no `Origin` and are not affected. Allowed origins get a CORS
+  answer that names them; `/api/v1` uses `Access-Control-Allow-Origin: *`.
+- **Input limits:** request bodies ≤ 256 KiB (`payload_too_large`); share values
+  ≤ 4 KB of the meeting-link character set; `find_meeting_times` has a work
+  budget (`request_too_large`) so one call stays under the CPU limit. Ids are
+  content hashes, so a write cannot overwrite another link.
+- **Errors:** messages describe the input only; platform failures are logged and
+  answered with a generic `internal_error`.
+- **Privacy:** HTTPS only; the server keeps only shared plans' city lists.
+- **Frontend:** text rendering only (React escaping, no `dangerouslySetInnerHTML`).
 
 ---
 
 ## 8. DEVELOPMENT & TESTING
 
-**Prerequisites:** Node.js (ES2022-capable), pnpm, and Rust with
-`rustup target add wasm32-unknown-unknown` and
-`cargo install wasm-bindgen-cli --version <Cargo.lock's wasm-bindgen> --locked`
-(see README). Install with the lockfile:
-
-```bash
-pnpm install
-```
-
-**Run locally:**
-
-```bash
-pnpm dev         # pnpm wasm, then the Vite dev server (http://localhost:5173)
-pnpm build       # pnpm wasm && tsc -b && vite build  → dist/
-pnpm preview     # serve the production build locally
-# deploy = git push (main → production); see docs/RUNBOOK.md
-```
+Prerequisites, commands and the cutover live in `README.md` (getting started)
+and `docs/RUNBOOK.md` (local dev, CI, deploy). In short: Node ≥ 20 + pnpm, Rust
+with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` at the `Cargo.lock`
+version and `worker-build` 0.9; `pnpm dev` for the UI, `pnpm build` +
+`pnpm exec wrangler dev` for the whole site on :8787.
 
 **Testing:** the domain logic is tested in Rust (`cargo test`: unit tests, golden
 fixtures from the old TS code in `fixtures/`, property tests; `meet-wasm` checks
-that its TS types match the Rust structs). Gate: `cargo fmt --check`,
-`cargo clippy --all-targets -- -D warnings`, `cargo test`, `pnpm build`. The React
-UI has no automated tests; it is verified by driving the built app in a headless
-browser (manual/agent-driven).
+its TS types; the Worker is tested natively against an in-memory `Host`,
+including a drift test across MCP, UTCP, OpenAPI and the agent card). Gate (CI
+runs it): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`
+(native and wasm32), `cargo test`, `pnpm build` without warnings,
+`wrangler deploy --dry-run`. Real agent clients: `pnpm smoke:mcp` (official MCP
+TypeScript SDK) and `uv run scripts/agent-smoke/utcp_smoke.py` (python-utcp).
+The React UI has no automated tests; it is checked in a headless browser.
 
-**Code quality:**
-- **TypeScript strict mode** is the primary guard: `strict`, `noUnusedLocals`,
-  `noUnusedParameters`, `noFallthroughCasesInSwitch`, bundler module resolution,
-  `allowImportingTsExtensions` (imports use explicit `.ts`/`.tsx`).
-- No ESLint / Prettier / Biome config is committed.
-- Project conventions (from the global engineering rules): files kept well under
-  ~300 lines and single-responsibility; `camelCase`/`PascalCase`/`kebab-case`;
-  `import type` for type-only imports.
+**Code quality:** TypeScript strict (`noUnusedLocals`, `noUnusedParameters`,
+explicit `.ts`/`.tsx` imports); Rust workspace lints (`unsafe_code = forbid`,
+clippy `unwrap_used`/`expect_used` warn). Files stay under ~300 lines.
 
 ---
 
@@ -270,15 +263,13 @@ browser (manual/agent-driven).
 
 - **Theming:** globe arcs are teal (`#34e6d4`) to match the design reference, while
   the app accent is emerald — a possible unification.
-- **No automated tests / CI:** adding a minimal test (timezone math is the highest-
-  value target — pure and DST-sensitive) and a GitHub Actions build check would
-  harden the `development → main` flow.
-- **Open items (from `NOTES.md`):** shareable URL of a specific converted time
-  (`?from=&t=`); larger/fuzzy city DB; further mobile polish for the timeline.
-- **Working-hours assumption:** the planner hardcodes working hours to 09:00–17:00
-  local (`MeetingTimeline.tsx` / `ConverterPanel.tsx`); per-city or user-configurable
-  hours is a natural extension.
-- No `TODO`/`FIXME` markers exist in the source.
+- **UI tests:** the React UI has no automated tests; a headless smoke test in CI
+  (load, switch to the globe, share a plan) would cover the glue.
+- **Open items (`NOTES.md`):** a link to one converted time (`?from=&t=`); a
+  larger/fuzzy city DB; UI working hours are fixed at 09:00–17:00 (the API's
+  `find_meeting_times` already takes per-person hours and busy times).
+- **Previews:** `wrangler preview` (per-branch previews with their own bindings)
+  could replace the shared-binding Version URL of `development`.
 
 ---
 
@@ -289,22 +280,20 @@ browser (manual/agent-driven).
 | **Source city** | The reference city (default Okayama) whose wall-clock time drives all conversions. Not hardcoded — user-changeable and persisted. |
 | **Target city** | A city compared against the source; shown on the globe (arc) and timeline. |
 | **Row** | Derived per-city record in `useConverter`: `{ city, fmt, diff, isSource }`. The unit both columns render. |
-| **Instant** | An absolute point in time (JS `Date`), as opposed to a wall-clock time in a zone. |
+| **Instant** | An absolute point in time (JS `Date`, RFC 3339 in the API), as opposed to a wall-clock time in a zone. |
+| **Tool** | One agent-callable operation in the Worker's registry, exposed as REST, MCP, UTCP and an A2A skill. |
 | **Wall-clock time** | A local clock reading in a given timezone (e.g. "09:00 in Tokyo"), independent of any UTC offset. |
-| **IANA tz** | Timezone identifier like `Asia/Tokyo` / `Africa/Dakar`; DST handled automatically by `Intl`. |
+| **IANA tz** | Timezone identifier like `Asia/Tokyo` / `Africa/Dakar`; DST handled by `jiff` with a bundled tz database. |
 | **Diff** | Whole-hour offset of a city from the source at the selected instant (e.g. Paris `-7h`). |
-| **WMO code** | Numeric weather code from Open-Meteo (World Meteorological Organization) mapped to an icon + label (e.g. `2` → ⛅ partly cloudy). |
 | **Best overlap** | The one-hour slot of the source city's day (on the local hour) when the most cities are within working hours (09:00–17:00 local). Computed in Rust (`meet_core::best_overlap`); the label is formatted from the slot's start instant. |
-| **Now / Planned line** | Timeline overlays: orange = real current time; dashed emerald = a pinned/selected time. |
 | **Live** | Mode where the source time follows the real clock and ticks; any manual edit pins it ("Now" resumes). |
-| **Great-circle arc** | The glowing curved path drawn on the globe from source to each target. |
 | **cityKey** | Coordinate-rounded identity string used to dedupe and match cities. |
 
 ---
 
 ## 11. PROJECT IDENTIFICATION
 
-- **Project name:** world-time (Cloudflare Pages project: `meeting-mobayilo`)
+- **Project name:** world-time (Cloudflare Worker: `meeting-mobayilo`)
 - **Repository:** https://github.com/adusingi/world-time.git
 - **Primary contact:** adusingi · aimabled@gmail.com (git author)
-- **Date of last update:** 2026-12-06
+- **Date of last update:** 2026-12-06 (ticket 05: Worker + CI)

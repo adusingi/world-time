@@ -2,11 +2,12 @@
 
 The Cloudflare Worker of meeting.mobayilo.com, in Rust
 ([workers-rs](https://github.com/cloudflare/workers-rs) 0.9, built with
-`worker-build`). It replaces the Pages project (map decision D3) and serves:
+`worker-build`). It replaces the Pages project (map decision D3). Its config
+is the root `wrangler.jsonc`. It serves:
 
 | Route | What |
 |---|---|
-| `/*` | The Vite app from `../../dist` (static assets, SPA fallback) |
+| `/*` | The Vite app from `dist/` (static assets, SPA fallback) |
 | `GET /geo` | Edge geolocation, same JSON as the old Pages Function |
 | `POST /api/share` | Short share link, same JSON in and out as before |
 | `GET /s/:id` | 302 to `/?m=…`; an unknown id goes to `/` |
@@ -43,7 +44,7 @@ src/
   glue.rs        wasm32 only: worker::Request -> http::Request, Host over KV,
                  Cache API, fetch and the rate limiter; the only runtime code
   router.rs      Worker routes first, everything else -> static assets
-  legacy.rs      /geo, /api/share, /s/:id (ports of functions/)
+  legacy.rs      /geo, /api/share, /s/:id (ports of the deleted Pages functions/)
   shortlinks.rs  save_link / resolve_link (port of functions/_lib/shortLinks.js)
   api.rs         /api/v1: rate limit, CORS, envelope, dispatch through the registry
   openapi.rs     OpenAPI 3.1 view of the registry
@@ -134,14 +135,15 @@ against an in-memory `Host`.
 
 ## Build, run, check
 
+All from the repo root (the Worker config is `wrangler.jsonc` there):
+
 ```sh
-pnpm build                                  # repo root: dist/ for the assets
-cd crates/meet-worker
-../../node_modules/.bin/wrangler dev        # builds with worker-build, serves :8787
-../../node_modules/.bin/wrangler deploy --dry-run --outdir /tmp/meet-worker   # size check
+pnpm build                                  # dist/ for the assets
+pnpm exec wrangler dev                      # builds with worker-build, serves :8787
+pnpm exec wrangler deploy --dry-run --outdir /tmp/meet-worker   # size check
 ```
 
-From the repo root: `cargo test`, `cargo clippy --all-targets -- -D warnings`,
+Then: `cargo test`, `cargo clippy --all-targets -- -D warnings`,
 and for the Worker glue
 `cargo clippy -p meet-worker --target wasm32-unknown-unknown --all-targets -- -D warnings`.
 
@@ -176,10 +178,10 @@ curl -s -o /dev/null -D - $B/s/zzzzzzz     # 302, Location: $B/
 curl -s -X POST $B/api/share -d 'nope'     # 400 {"error":"Body must be JSON: {\"m\": \"...\"}"}
 
 # A link written by the OLD function resolves: write it the way it did, then follow it
-../../node_modules/.bin/wrangler kv key put --local --binding SHARE_LINKS r0CwTZF \
+pnpm exec wrangler kv key put --local --binding SHARE_LINKS r0CwTZF \
   "Kathmandu_Nepal_Asia%2FKathmandu_27.717245000000002_85.3240"
 curl -s -o /dev/null -D - $B/s/r0CwTZF     # 302, Location: $B/?m=Kathmandu_…
-# (ids printed by the JS: node crates/meet-worker/scripts/js-ids.mjs, from the repo root)
+# (more ids from the old JS are pinned in shortlinks::tests::ids_match_the_old_js_function)
 
 # find_meeting_times
 curl -s -X POST $B/api/v1/meeting-times -H 'content-type: application/json' -d '{
@@ -241,15 +243,15 @@ curl -s -o /dev/null -w '%{http_code}\n' $B/mcp          # 405 (no GET stream)
 # Real clients: MCP Inspector, Claude Code, python-utcp (see scripts/agent-smoke/README.md)
 npx -y @modelcontextprotocol/inspector --cli $B/mcp --transport http --method tools/list
 claude mcp add --transport http meeting-mobayilo $B/mcp
-uv run ../../scripts/agent-smoke/utcp_smoke.py $B
+uv run scripts/agent-smoke/utcp_smoke.py $B
+pnpm smoke:mcp $B                       # official MCP TypeScript SDK client
 
 # Rate limit: the 61st call within a minute is 429 rate_limited, Retry-After: 60
 for i in $(seq 70); do curl -s -o /dev/null -w '%{http_code}\n' "$B/api/v1/time?tz=UTC"; done | sort | uniq -c
 ```
 
-## Before the first deploy (ticket 05, owner)
+## Deploy
 
-- `ratelimits[0].namespace_id` is a placeholder (`"1001"`). Pick an
-  integer that is unique in the Cloudflare account.
-- The Worker `name` is `meeting-mobayilo`, the same as the Pages project.
-  Confirm or rename before the domain cutover.
+GitHub Actions deploys it (`.github/workflows/deploy.yml`): `main` runs
+`wrangler deploy`, `development` uploads a preview version. The cutover from
+the Pages project and the rollback steps are in `docs/RUNBOOK.md`.

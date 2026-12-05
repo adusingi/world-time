@@ -1,8 +1,11 @@
 # RUNBOOK — World Time
-*Last updated: 2026-10-31*
+*Last updated: 2026-12-06*
 
-> World Time is a static, client-only SPA (no database, no API service, no Docker).
-> This runbook covers local dev, build, and deploy to Cloudflare Pages.
+> One Cloudflare Worker in Rust (`crates/meet-worker`, config `wrangler.jsonc`)
+> serves the Vite app from `dist/`, `/geo`, short share links (KV), the REST API
+> and the agent endpoints. GitHub Actions builds and deploys it. No database,
+> no app secrets. Until the cutover below, production is still the old Pages
+> project `meeting-mobayilo`.
 
 ---
 
@@ -10,176 +13,211 @@
 
 | Service | Port | URL |
 |---|---|---|
-| Vite dev server | 5173 | http://localhost:5173 |
-| Vite preview (built app) | 4173 | http://localhost:4173 |
-
-> There is no API, database, Redis, or object storage to run.
+| Vite dev server (UI only) | 5173 | http://localhost:5173 |
+| `wrangler dev` (Worker + `dist/`) | 8787 | http://localhost:8787 |
+| Vite preview (built app, no Worker) | 4173 | http://localhost:4173 |
 
 ---
 
 ## First-Time Setup
 
 ```bash
-# 1. Enable corepack so the pinned pnpm version is used automatically
-corepack enable
-
-# 2. Install dependencies (Node >= 20 required)
-pnpm install
-
-# 3. Start the dev server
-pnpm dev
+corepack enable                       # pinned pnpm (11.7.0)
+pnpm install                          # Node >= 20
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked   # = Cargo.lock
+cargo install worker-build --version 0.9.0 --locked
 ```
 
-No `.env` files or secrets are required — the app calls only free, keyless,
-CORS-enabled Open-Meteo endpoints, and geolocation comes from the Cloudflare edge.
+No `.env` files or secrets are needed locally. `wrangler dev` keeps local KV
+and rate-limit state in `.wrangler/` (gitignored).
 
 ---
 
 ## Daily Development
 
 ```bash
-pnpm dev        # Vite dev server with hot reload (http://localhost:5173)
+pnpm dev                    # UI with hot reload; no Worker (long share links, no /geo)
+pnpm build                  # pnpm wasm + tsc -b + vite build -> dist/
+pnpm exec wrangler dev      # Worker + dist/ on :8787; rebuilds when Rust sources change
 ```
 
-### Sharing the dev server via a Cloudflare quick tunnel
+Share the dev server through a quick tunnel: `cloudflared tunnel --url
+http://localhost:5173` (`vite.config.ts` allows `*.trycloudflare.com`).
+
+### Checks (the same as CI)
 
 ```bash
-cloudflared tunnel --url http://localhost:5173
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy -p meet-worker -p meet-wasm --target wasm32-unknown-unknown --all-targets -- -D warnings
+cargo test --workspace
+pnpm build                                  # must print no "(!)" warning
+pnpm exec wrangler deploy --dry-run --outdir /tmp/meet-worker
 ```
 
-`vite.config.ts` allows `*.trycloudflare.com` hosts, so the random tunnel URL
-works without further config. Restart `pnpm dev` after changing `allowedHosts`.
+### Agent smoke tests (against `wrangler dev` or production)
+
+```bash
+pnpm smoke:mcp http://localhost:8787                            # MCP TypeScript SDK v2
+uv run scripts/agent-smoke/utcp_smoke.py http://localhost:8787  # python-utcp
+```
 
 ---
 
-## Commands
+## CI and Deploy (GitHub Actions)
 
-```bash
-pnpm dev        # Dev server with hot reload
-pnpm build      # Type-check (tsc -b) + production build → dist/
-pnpm preview    # Serve the production build locally
-```
-
-> Deploying is a `git push` (see [Deploy](#deploy-cloudflare-pages)), not a
-> script.
-
-> There is no separate `lint`/`test` script. The CI gate is `pnpm build`
-> (which runs `tsc -b` in strict mode and then `vite build`).
-
----
-
-## Build & Type Check
-
-```bash
-pnpm build
-```
-
-- Runs `tsc -b` (TypeScript strict) — must pass with no errors.
-- Then `vite build` → outputs to `dist/`.
-- Note: the globe/Three.js bundle currently exceeds Vite's 500 kB warning
-  threshold. This is a known, accepted warning (not an error) — see Phase 3 in
-  `docs/PLANNING.md` for the code-split plan.
-
----
-
-## Deploy (Cloudflare Pages)
-
-The Pages project `meeting-mobayilo` uses Cloudflare's **Git integration**
-(`wrangler pages project list` shows "Git Provider: Yes"). Cloudflare builds
-every push to GitHub, so **a push is the deploy**:
-
-| Push to | Cloudflare deploys to | URL |
+| Event | Workflow | What runs |
 |---|---|---|
-| `main` | Production | https://meeting.mobayilo.com |
-| any other branch (e.g. `development`) | Preview | `https://<id>.meeting-mobayilo.pages.dev` |
+| Pull request, push to a feature branch | `ci.yml` | fmt, clippy (native + wasm32), test, `pnpm build` (no warnings), `wrangler deploy --dry-run` |
+| Push to `development` | `deploy.yml` | the CI checks, then `wrangler versions upload --preview-alias development` |
+| Push to `main` | `deploy.yml` | the CI checks, then `wrangler deploy` (production) |
 
-Build settings (Cloudflare dashboard): build command `pnpm run build`, output
-directory `dist`.
+- The preview is a **Version URL**: `https://development-meeting-mobayilo.<subdomain>.workers.dev`.
+  It does not change production. It uses the production bindings (the same KV
+  namespace; ids are content hashes, so a preview cannot overwrite a link).
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (repository secrets).
+- Tool versions are pinned in `.github/actions/setup/action.yml` (Rust 1.99.1,
+  wasm-bindgen-cli 0.2.130, worker-build 0.9.0, Node 22). Bump them together
+  with your local tools.
+- Workers Builds (Cloudflare's own CI) is not used: its image has no Rust.
 
 ### Release
-```bash
-# 1. Features are merged into development; push it → preview build
-git push origin development
 
-# 2. Check the preview (URL from the deployment list below), then promote
-git switch main
-git merge --ff-only development
-git push origin main            # → production build (about 1 minute)
+```bash
+git push origin development                 # checks + preview version
+git switch main && git merge --ff-only development
+git push origin main                        # checks + production deploy (~5-10 min)
 ```
 
-### Check a deployment
-```bash
-pnpm exec wrangler pages deployment list --project-name meeting-mobayilo
-pnpm exec wrangler pages deployment list --project-name meeting-mobayilo --environment production
-```
-Then run the [health checks](#health-checks).
+### Manual deploy (from a logged-in machine)
 
-- Hosting and project config live in `wrangler.jsonc`.
-- The edge geolocation endpoint is `functions/geo.js` (a Pages Function),
-  deployed automatically with the static assets.
-- Short share links (`POST /api/share`, `GET /s/:id`) are Pages Functions too.
-  They store links in the KV namespace `SHARE_LINKS`
-  (id `9da2c1cb31b74ba691c888f1da292e2d`). The binding is declared in
-  `wrangler.jsonc`, so a push applies it; no dashboard step is needed.
-  Production and preview builds share this namespace. Under `pnpm dev` (Vite)
-  the functions do not run, and "Share plan" copies the long `?m=` link. To test
-  short links locally: `pnpm build && pnpm exec wrangler pages dev dist`
-  (local KV in `.wrangler/`).
-
-### Manual fallback (normally not needed)
 ```bash
-pnpm run deploy    # = build, then wrangler pages deploy (uploads dist/)
+pnpm exec wrangler login
+pnpm run deploy                             # = pnpm build && wrangler deploy
 ```
-> Use `pnpm run deploy`, **not** `pnpm deploy`: `pnpm deploy` is a pnpm
-> built-in command and does not run this script. Cloudflare allows manual
-> deployments to Git-integrated projects, but this path is not tested for this
-> project — prefer a push.
 
-### First-time / auth
-```bash
-pnpm exec wrangler login   # one-time browser auth, needed for the wrangler checks
-```
+Use `pnpm run deploy`, not `pnpm deploy` (a pnpm built-in).
+
+---
+
+## Cutover: Pages → Worker (owner, one time)
+
+Do the steps in this order. Each step is safe to stop after. Until step 6,
+https://meeting.mobayilo.com is still served by the Pages project.
+
+0. **Canary link.** Create a short link on the current production and note the id:
+   `curl -s -X POST https://meeting.mobayilo.com/api/share -d '{"m":"Paris_France_Europe%2FParis_48.86_2.35"}'`
+   → `{"id":"<id>",…}`. Step 7 checks that this old link still resolves.
+1. **API token + secrets.** Cloudflare dashboard → My Profile → API Tokens →
+   template **"Edit Cloudflare Workers"**; account = this account, zone =
+   `mobayilo.com` (it includes Workers Scripts, KV and Workers Routes edit).
+   Then add the repository secrets:
+   `gh secret set CLOUDFLARE_API_TOKEN` and `gh secret set CLOUDFLARE_ACCOUNT_ID`.
+2. **Rate-limit namespace id.** `wrangler.jsonc` → `ratelimits[0].namespace_id`
+   is `"1001"`. It is a number the account picks; nothing is created in the
+   dashboard. Two bindings with the same id share counters, also across
+   Workers. Check that no other Worker in the account uses `1001` (search the
+   other repos' wrangler configs); otherwise pick a free number and commit it.
+3. **First Worker deploy on workers.dev.** From a logged-in machine on
+   `development` (with this work merged): `pnpm run deploy`. The config has no
+   `routes`, so the Worker gets only `https://meeting-mobayilo.<subdomain>.workers.dev`.
+   The name equals the Pages project name; Cloudflare allows this (the Pages
+   migration guide says the Worker name "can be the same as your existing
+   Pages project name"), and keeping it keeps the Version URL alias and logs
+   readable. Smoke test it (`W=` that URL):
+   `pnpm smoke:mcp $W`, `uv run scripts/agent-smoke/utcp_smoke.py $W`,
+   `curl -sI $W/s/<canary id>` (302 to `/?m=Paris…`: the KV is shared),
+   and open `$W/` in a browser (dial, globe, "Share plan").
+4. **Push.** `git push origin development`, then fast-forward `main` and push it
+   (see Release). Check that both Actions runs are green and that the
+   development Version URL loads. The pushes also start Pages Git builds;
+   they fail (no Rust in the Pages image), and a failed build does not
+   change the live Pages deployment.
+5. **Stop the Pages Git build.** Pages project `meeting-mobayilo` → Settings →
+   Build → Branch control: turn off "Enable automatic production branch
+   deployments" and set preview branches to "None".
+6. **Move the custom domain** (a short interruption, about a minute).
+   a. Add to `wrangler.jsonc` (and commit it on `development`):
+      ```jsonc
+      "routes": [{ "pattern": "meeting.mobayilo.com", "custom_domain": true }],
+      "workers_dev": false,
+      ```
+      Keep `"preview_urls": true`. Wrangler treats the config as the source
+      of truth: a later deploy without `routes` removes the domain again.
+   b. DNS for `mobayilo.com`: delete the `meeting` CNAME (→ `meeting-mobayilo.pages.dev`).
+   c. Pages project → Custom domains → remove `meeting.mobayilo.com`.
+   d. At once, from the machine: `pnpm run deploy`. Wrangler creates the
+      Custom Domain (DNS record + certificate).
+   e. Push the commit from (a) to `development` and `main`, so CI deploys
+      the same config.
+7. **Smoke test production.** `B=https://meeting.mobayilo.com`:
+   [Health checks](#health-checks), `curl -sI $B/s/<canary id>`,
+   `pnpm smoke:mcp $B`, `uv run scripts/agent-smoke/utcp_smoke.py $B`, and a
+   real agent: `claude mcp add --transport http meeting-mobayilo $B/mcp`,
+   then ask it for a meeting time.
+8. **Keep the Pages project for 14 days** as the rollback target (do not
+   delete it, its deployments or its KV binding). After 14 quiet days, delete
+   the Pages project.
+
+### Rollback
+
+- **A bad Worker release** (domain on the Worker):
+  `pnpm exec wrangler deployments list`, then
+  `pnpm exec wrangler rollback <version-id> --message "why"`. Always give the
+  version id: development uploads versions too, so "the previous version" may
+  be a preview. A rollback restores code and assets; bindings stay. Then
+  revert the bad commit on `main`, or the next deploy brings it back.
+- **Back to Pages** (within the 14 days): remove `routes` from
+  `wrangler.jsonc` (set `workers_dev` back to `true`) and `pnpm run deploy`,
+  or remove the domain under Worker → Settings → Domains & Routes; then Pages
+  project → Custom domains → add `meeting.mobayilo.com` again (Pages creates
+  the CNAME). The last Pages deployment is served as before, and short links
+  made on the Worker still resolve there (same KV namespace, same ids).
+  Commit the config change, so CI does not re-add the domain.
 
 ---
 
 ## Health Checks
 
 ```bash
-# App loads
-curl -I https://meeting.mobayilo.com
-
-# Edge geolocation function responds
-curl https://meeting.mobayilo.com/geo
-
-# Short links: create one, then resolve it (expect 302 to /?m=...)
-curl -s -X POST https://meeting.mobayilo.com/api/share \
-  -H 'content-type: application/json' \
-  -d '{"m":"Paris_France_Europe%2FParis_48.86_2.35"}'
-curl -sI https://meeting.mobayilo.com/s/<id> | grep -i location
+B=https://meeting.mobayilo.com
+curl -sI $B/ | head -1                              # 200
+curl -s -o /dev/null -w '%{http_code}\n' $B/some/deep/link   # 200 (SPA fallback)
+curl -s $B/geo                                      # {"city":…,"timezone":…}
+curl -s -X POST $B/api/share -d '{"m":"Paris_France_Europe%2FParis_48.86_2.35"}'
+curl -sI $B/s/<id> | grep -i location              # /?m=Paris…
+curl -s "$B/api/v1/time?tz=Asia/Tokyo"             # {"success":true,…}
+curl -s $B/llms.txt | head -3
+curl -s $B/utcp | head -c 120; echo
+curl -s $B/.well-known/agent-card.json | head -c 120; echo
+pnpm exec wrangler tail meeting-mobayilo            # live logs (Workers Logs in the dashboard)
 ```
 
 ---
 
 ## Common Troubleshooting
 
-### "Blocked request. This host (…trycloudflare.com) is not allowed."
-`vite.config.ts` must include `server.allowedHosts: [".trycloudflare.com"]`.
-After editing it, **restart** `pnpm dev` and reload the tunnel URL.
+### `wrangler dev` hangs, "Critical error … observability::active_span"
+The local runtime is too old for workers-rs 0.9. Use wrangler ≥ 4.171
+(`pnpm install` gives the pinned one) and run it with `pnpm exec`.
 
-### pnpm / Node version mismatch
-```bash
-node --version    # must be >= 20
-pnpm --version    # repo pins 11.7.0 (corepack enable picks it up)
-```
+### `pnpm wasm`: "wasm-bindgen-cli X is required"
+Install the version it prints (it must equal the crate in `Cargo.lock`).
 
-### Build fails on a type error
-`pnpm build` runs `tsc -b` first. Fix the reported strict-mode error; the build
-will not produce `dist/` until type-checking passes.
+### pnpm install tries to build sharp
+`pnpm-workspace.yaml` denies sharp's build script on purpose (Homebrew vips
+triggers a broken source build). Keep that file.
+
+### Deploy job: "Set the CLOUDFLARE_API_TOKEN … secrets"
+The repository secrets are missing (cutover step 1).
+
+### `429 rate_limited` while testing
+60 calls per minute per IP and location for `/api/v1` and `/mcp`. Wait a minute.
 
 ### City search or weather not loading
-These depend on Open-Meteo network calls. Check connectivity / CORS in the
-browser console; the local clock and globe still work offline.
+They call Open-Meteo from the browser. Check the network and the console; the
+clock, dial and globe still work offline.
 
 ### Globe is blank
-Ensure `public/countries-110m.geojson` is present and that WebGL is enabled in
-the browser.
+WebGL must be on, and `public/countries-110m.geojson` must be present.
