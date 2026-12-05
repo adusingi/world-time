@@ -6,12 +6,8 @@ import {
   isCity,
   type City,
 } from "./cities.ts";
-import {
-  formatInZone,
-  hourDiff,
-  zonedWallToInstant,
-  type Formatted,
-} from "./timezone.ts";
+import { hourDiff, wallToInstant } from "./core.ts";
+import { formatInZone, type Formatted } from "./timezone.ts";
 import { detectSource } from "./detectSource.ts";
 import { parseSharedCities } from "./shareLink.ts";
 import { cityColor, SOURCE_COLOR } from "./cityColors.ts";
@@ -149,12 +145,16 @@ export function useConverter() {
     return () => clearInterval(id);
   }, [live, source.tz]);
 
-  // Manual edits pin the clock (stop it ticking).
+  // Manual edits pin the clock (stop it ticking). A cleared or partial input
+  // gives "" (or a year past 9999): keep the last full value instead, so the
+  // time maths always gets a real date and time.
   function editDate(v: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
     setLive(false);
     setDate(v);
   }
   function editTime(v: string) {
+    if (!/^\d{2}:\d{2}$/.test(v)) return;
     setLive(false);
     setTime(v);
   }
@@ -162,16 +162,15 @@ export function useConverter() {
     setLive(true);
   }
 
-  const sourceInstant = useMemo(() => {
-    const [y, mo, d] = date.split("-").map(Number);
-    const [h, mi] = time.split(":").map(Number);
-    return zonedWallToInstant(source.tz, y, mo, d, h, mi);
-  }, [date, time, source.tz]);
+  const sourceInstant = useMemo(
+    () => wallToInstant(source.tz, date, time),
+    [date, time, source.tz],
+  );
 
-  const sourceDayStart = useMemo(() => {
-    const [y, mo, d] = date.split("-").map(Number);
-    return zonedWallToInstant(source.tz, y, mo, d, 0, 0);
-  }, [date, source.tz]);
+  const sourceDayStart = useMemo(
+    () => wallToInstant(source.tz, date, "00:00"),
+    [date, source.tz],
+  );
 
   const rows: Row[] = useMemo(() => {
     const srcKey = cityKey(source);

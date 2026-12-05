@@ -3,14 +3,12 @@
 // they're plain objects, so any city returned by the geocoding search (see
 // geocode.ts) is a first-class citizen, persisted and converted like the rest.
 
-export type City = {
-  id: string; // stable React key / display id (coord-derived for searched cities)
-  city: string;
-  country: string;
-  tz: string;
-  lat: number;
-  lng: number;
-};
+import type { City } from "./core.ts";
+
+// `City` is declared by the Rust core (meet-core `City`), and so is the check
+// for untrusted values (`isCity`: localStorage, share links).
+export type { City };
+export { isCity } from "./core.ts";
 
 // Identity by rounded coordinates, so the same place from the bundled list and
 // from a live search dedupes to one (and "already added" filtering works).
@@ -43,17 +41,3 @@ function byId(id: string): City {
 
 export const DEFAULT_SOURCE: City = byId("okayama");
 export const DEFAULT_TARGETS: City[] = [byId("kigali"), byId("paris")];
-
-// Validate an unknown value (e.g. from localStorage) is a usable City.
-export function isCity(v: unknown): v is City {
-  if (typeof v !== "object" || v === null) return false;
-  const c = v as Record<string, unknown>;
-  return (
-    typeof c.id === "string" &&
-    typeof c.city === "string" &&
-    typeof c.country === "string" &&
-    typeof c.tz === "string" &&
-    typeof c.lat === "number" &&
-    typeof c.lng === "number"
-  );
-}

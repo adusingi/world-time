@@ -1,4 +1,4 @@
-import { cityKey, type City } from "./cities.ts";
+import { cityKey, isCity, type City } from "./cities.ts";
 
 // Live worldwide city search via Open-Meteo's geocoding API. Free, no key,
 // CORS-enabled (so the browser calls it directly — no server). Each result
@@ -48,8 +48,8 @@ export async function searchCities(
   const seen = new Set<string>();
   const out: City[] = [];
   for (const r of json.results ?? []) {
-    if (!r.timezone) continue;
     const c = toCity(r);
+    if (!isCity(c)) continue; // no name, or a zone the tz database lacks
     const k = cityKey(c);
     if (seen.has(k)) continue;
     seen.add(k);
