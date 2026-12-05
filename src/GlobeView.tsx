@@ -119,8 +119,10 @@ export function GlobeView({ conv }: { conv: Converter }) {
     };
   }, []);
 
-  // Configure the controls + initial camera once the globe instance exists.
-  useEffect(() => {
+  // Configure the controls + initial camera when the globe is ready. (An
+  // effect on `globeRef.current` missed it: the globe mounts only after the
+  // first size measurement, so the ref was still null when the effect ran.)
+  function onGlobeReady() {
     const g = globeRef.current;
     if (!g) return;
     const controls = g.controls();
@@ -130,8 +132,7 @@ export function GlobeView({ conv }: { conv: Converter }) {
     controls.enablePan = false;
     // Tilt the view so we look slightly down on the northern hemisphere.
     g.pointOfView({ lat: 18, lng: source.lng, altitude: 2.3 }, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [globeRef.current]);
+  }
 
   // Gently swing the camera to face the source city whenever it changes.
   useEffect(() => {
@@ -152,6 +153,7 @@ export function GlobeView({ conv }: { conv: Converter }) {
       {width > 0 && height > 0 && (
         <Globe
           ref={globeRef}
+          onGlobeReady={onGlobeReady}
           width={width}
           height={height}
           backgroundColor="rgba(0,0,0,0)"
