@@ -33,7 +33,8 @@
       "/mcp",
       "/utcp",
       "/llms.txt",
-      "/.well-known/agent-card.json"
+      "/.well-known/agent-card.json",
+      "/.well-known/mcp-registry-auth"
     ]
   },
   // Short share links: the SAME namespace as the old Pages project, so links
@@ -52,6 +53,18 @@
       "simple": { "limit": 60, "period": 60 }
     }
   ],
+  // Usage metrics: one data point per tool call (REST, UTCP, MCP), no IP and
+  // no request content (crates/meet-worker/src/metrics). Cloudflare creates
+  // the dataset on the first write. `wrangler dev` accepts the writes and
+  // drops them. Queries: scripts/usage/ (Analytics Engine SQL API).
+  "analytics_engine_datasets": [
+    { "binding": "USAGE", "dataset": "meeting_mobayilo_usage" }
+  ],
+  // MCP Registry domain verification (/.well-known/mcp-registry-auth) reads
+  // the Worker secret MCP_REGISTRY_AUTH; unset, the route answers 404. The
+  // owner sets it (docs/RUNBOOK.md, "After the cutover"). It is not a var
+  // here, so the line does not live in git.
+
   // workers.dev serves the first deploy, before the custom domain moves.
   // Version URLs: `wrangler versions upload` on development gives
   // https://development-meeting-mobayilo.<subdomain>.workers.dev (deploy.yml).

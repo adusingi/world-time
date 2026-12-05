@@ -6,10 +6,14 @@ use async_trait::async_trait;
 use meet_core::jiff::Timestamp;
 use worker::js_sys::{self, Reflect};
 use worker::wasm_bindgen::JsValue;
-use worker::{Cache, Context, Env, Fetch, Headers, ResponseBuilder, console_error, event};
+use worker::{
+    AnalyticsEngineDataPointBuilder, Cache, Context, Env, Fetch, Headers, ResponseBuilder,
+    console_error, event,
+};
 
 use crate::host::{Host, HostError};
 use crate::http::{self, Geo, Method, Reply};
+use crate::metrics::DataPoint;
 use crate::router;
 
 /// KV namespace of short links (same namespace as the old Pages project).
@@ -18,6 +22,8 @@ const KV_BINDING: &str = "SHARE_LINKS";
 const RATE_LIMIT_BINDING: &str = "API_RATE_LIMITER";
 /// Static assets binding (`dist/`).
 const ASSETS_BINDING: &str = "ASSETS";
+/// Workers Analytics Engine dataset of usage data points.
+const USAGE_BINDING: &str = "USAGE";
 
 #[event(fetch)]
 async fn fetch(
@@ -184,5 +190,34 @@ impl Host for WorkerHost<'_> {
             .await
             .map_err(|e| fail(HostError::Storage, "rate limiter", &e))?;
         Ok(outcome.success)
+    }
+
+    fn clock_ms(&self) -> f64 {
+        js_sys::Date::now()
+    }
+
+    fn record(&self, point: &DataPoint) {
+        // writeDataPoint is synchronous and does not wait for the write. A
+        // missing binding or a refused point costs a log line, never the call.
+        let written = self.env.analytics_engine(USAGE_BINDING).and_then(|ds| {
+            AnalyticsEngineDataPointBuilder::new()
+                .indexes([point.index.as_str()])
+                .blobs(point.blobs.iter().map(String::as_str))
+                .doubles(point.doubles.iter().copied())
+                .write_to(&ds)
+        });
+        if let Err(e) = written {
+            console_error!("usage data point: {e}");
+        }
+    }
+
+    fn var(&self, name: &str) -> Option<String> {
+        // A secret and a plain variable are both strings in the runtime.
+        self.env
+            .secret(name)
+            .map(|s| s.to_string())
+            .or_else(|_| self.env.var(name).map(|v| v.to_string()))
+            .ok()
+            .filter(|v| !v.is_empty())
     }
 }

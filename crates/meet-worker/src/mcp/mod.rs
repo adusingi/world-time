@@ -11,10 +11,12 @@
 //!
 //! One JSON-RPC message per POST, answered with one JSON object (no SSE);
 //! notifications get 202. GET and DELETE get 405. Every POST counts against
-//! the API rate limit.
+//! the API rate limit. `initialize` and `tools/call` each write one usage
+//! data point ([`crate::metrics`]), with the client's `clientInfo` when sent.
 
 mod methods;
 pub mod rpc;
+mod usage;
 
 use base64::Engine;
 use serde_json::{Map, Value};
@@ -22,7 +24,9 @@ use url::Url;
 
 use crate::host::Host;
 use crate::http::{MAX_BODY_BYTES, Method, Request, Response};
+use crate::metrics::{Timer, Usage};
 use rpc::{HEADER_MISMATCH, INVALID_PARAMS, INVALID_REQUEST, PARSE_ERROR, RATE_LIMITED, RpcError};
+use usage::{mcp_usage, usage_of};
 
 pub use methods::tool_definition;
 
@@ -91,8 +95,21 @@ fn origin_allowed(origin: &str, own: &str) -> bool {
 }
 
 async fn post(host: &dyn Host, req: &Request) -> Response {
+    let timer = Timer::start(host);
+    let mut usage = None;
+    let res = respond(host, req, &mut usage).await;
+    if let Some(usage) = usage {
+        timer.record(host, req, &usage);
+    }
+    res
+}
+
+/// Answer one POST; `usage` is set when the message is a call to record.
+async fn respond(host: &dyn Host, req: &Request, usage: &mut Option<Usage>) -> Response {
     let key = req.client_ip.as_deref().unwrap_or("anonymous");
     if !host.rate_limit(key).await.unwrap_or(true) {
+        // The body is not read, so the tool is not known.
+        *usage = Some(mcp_usage("unknown", "rate_limited", None));
         let err = RpcError::new(RATE_LIMITED, "Too many requests; retry after a minute");
         return err.into_response(&Value::Null, Era::Modern);
     }
@@ -106,15 +123,24 @@ async fn post(host: &dyn Host, req: &Request) -> Response {
             ..err.into_response(&Value::Null, Era::Modern)
         };
     }
-    match message(host, req).await {
+    match message(host, req, usage).await {
         Ok(res) => res,
-        Err((id, era, err)) => err.into_response(&id, era),
+        Err((id, era, err)) => {
+            if let Some(u) = usage.as_mut() {
+                u.outcome = err.code_name();
+            }
+            err.into_response(&id, era)
+        }
     }
 }
 
 type Failure = (Value, Era, RpcError);
 
-async fn message(host: &dyn Host, req: &Request) -> Result<Response, Failure> {
+async fn message(
+    host: &dyn Host,
+    req: &Request,
+    usage: &mut Option<Usage>,
+) -> Result<Response, Failure> {
     let fail = |id: &Value, code, msg: &str| (id.clone(), Era::Modern, RpcError::new(code, msg));
     let null = Value::Null;
     let body: Value = serde_json::from_slice(&req.body)
@@ -159,10 +185,15 @@ async fn message(host: &dyn Host, req: &Request) -> Result<Response, Failure> {
         Some(Value::Object(p)) => p,
         Some(_) => return Err(fail(&id, INVALID_PARAMS, "params must be an object")),
     };
+    *usage = usage_of(method, params);
     let era = select_era(req, method, params).map_err(|(era, e)| (id.clone(), era, e))?;
-    let result = methods::call(host, era, method, params)
+    let mut outcome = "ok";
+    let result = methods::call(host, era, method, params, &mut outcome)
         .await
         .map_err(|e| (id.clone(), era, e))?;
+    if let Some(u) = usage.as_mut() {
+        u.outcome = outcome;
+    }
     Ok(rpc::result(&id, &result))
 }
 

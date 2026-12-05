@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.mobayilo.meeting/planner",
+  "title": "Meeting planner (meeting.mobayilo.com)",
+  "description": "Find meeting times across time zones, convert times, look up cities. Free, no sign-up.",
+  "version": "0.1.0",
+  "websiteUrl": "https://meeting.mobayilo.com/agents",
+  "repository": {
+    "url": "https://github.com/adusingi/world-time",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://meeting.mobayilo.com/mcp"
+    }
+  ]
+}

@@ -2,13 +2,16 @@
 //!
 //! Every route is a registry tool (plus `openapi.json`). Responses use the
 //! envelope, carry open CORS headers, and every call except a CORS preflight
-//! counts against the rate limit.
+//! counts against the rate limit. Every call to a tool route writes one
+//! usage data point ([`crate::metrics`]); UTCP calls are told apart by the
+//! header their call template sends.
 
 use serde_json::Value;
 
 use crate::error::{ApiError, success};
 use crate::host::Host;
 use crate::http::{MAX_BODY_BYTES, Method, Request, Response};
+use crate::metrics::{Interface, Timer, UTCP_HEADER, Usage};
 use crate::openapi::openapi;
 use crate::registry::{RestInput, TOOLS, ToolDef};
 
@@ -19,10 +22,26 @@ pub const OPENAPI_PATH: &str = "/api/v1/openapi.json";
 
 /// Handle a request under [`PREFIX`].
 pub async fn handle(host: &dyn Host, req: &Request) -> Response {
-    let res = match dispatch(host, req).await {
-        Ok(res) => res,
-        Err(err) => err.into_response(),
+    let timer = Timer::start(host);
+    let (outcome, res) = match dispatch(host, req).await {
+        Ok(res) => ("ok", res),
+        Err(err) => (err.code, err.into_response()),
     };
+    // One data point per tool call: preflights and the OpenAPI document are not calls.
+    let tool = route(req.url.path());
+    if let (Some(tool), false) = (tool, req.method == Method::Options) {
+        let usage = Usage {
+            interface: Interface::of_rest_call(req),
+            tool: tool.name,
+            outcome: if res.status == 405 {
+                "method_not_allowed"
+            } else {
+                outcome
+            },
+            client: None,
+        };
+        timer.record(host, req, &usage);
+    }
     res.header("access-control-allow-origin", "*")
 }
 
@@ -79,7 +98,10 @@ fn not_allowed(allowed: Method) -> Response {
 fn preflight() -> Response {
     Response::empty(204)
         .header("access-control-allow-methods", "GET, POST, OPTIONS")
-        .header("access-control-allow-headers", "Content-Type")
+        .header(
+            "access-control-allow-headers",
+            format!("Content-Type, {UTCP_HEADER}"),
+        )
         .header("access-control-max-age", "86400")
 }
 

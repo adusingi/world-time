@@ -1,14 +1,14 @@
 //! Top-level routing: Worker routes first, everything else to static assets.
 //!
 //! The wrangler config sends only `/api/*`, `/geo`, `/s/*`, `/mcp`, `/utcp`,
-//! `/llms.txt` and `/.well-known/agent-card.json` to the Worker before
-//! assets (`run_worker_first`); other paths reach it only when no
+//! `/llms.txt`, `/.well-known/agent-card.json` and
+//! `/.well-known/mcp-registry-auth` to the Worker before assets (`run_worker_first`); other paths reach it only when no
 //! asset matches, and then go back to the assets for the SPA fallback.
 
 use crate::host::Host;
 use crate::http::{Method, Reply, Request, Response};
 use crate::legacy;
-use crate::{agents, api, mcp};
+use crate::{agents, api, mcp, mcp_registry};
 
 /// Decide what to do with `req`.
 pub async fn handle(host: &dyn Host, req: &Request) -> Reply {
@@ -20,6 +20,9 @@ pub async fn handle(host: &dyn Host, req: &Request) -> Reply {
         return Reply::Respond(mcp::handle(host, req).await);
     }
     if let Some(res) = agents::document(host, req) {
+        return Reply::Respond(res);
+    }
+    if let Some(res) = mcp_registry::auth(host, req) {
         return Reply::Respond(res);
     }
     let res = match path {
@@ -84,6 +87,11 @@ mod tests {
         for doc in ["/utcp", "/llms.txt", "/.well-known/agent-card.json"] {
             assert_eq!(status(&reply(Method::Get, doc)), Some(200), "{doc}");
         }
+        // No MCP_REGISTRY_AUTH in the test host: 404, not the SPA.
+        assert_eq!(
+            status(&reply(Method::Get, "/.well-known/mcp-registry-auth")),
+            Some(404)
+        );
         for asset in [
             "/",
             "/index.html",
@@ -92,6 +100,7 @@ mod tests {
             "/geo/",
             "/api/other",
             "/planner/deep/link",
+            "/agents",
             "/mcp/",
             "/.well-known/other",
         ] {

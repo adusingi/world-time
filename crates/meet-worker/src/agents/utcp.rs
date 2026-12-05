@@ -10,6 +10,10 @@
 //!   (`"body"`) as the JSON body, so `inputs` has one property, `body`,
 //!   whose schema is the tool's input schema.
 //!
+//! Every template sends the static header `x-meeting-client: utcp` (the
+//! clients' `headers` field), so usage metrics can tell UTCP calls from
+//! plain REST calls; both reach the same `/api/v1` routes.
+//!
 //! `outputs` is the REST success envelope `{ "success": true, "data": … }`.
 //! The TypeScript client rejects unknown keys and `null` values, so the
 //! manual has only the fields both clients know and leaves out empty ones.
@@ -18,6 +22,7 @@ use serde_json::{Value, json};
 
 use super::{nest_schema, query_schema};
 use crate::http::Method;
+use crate::metrics::{UTCP_HEADER, UTCP_HEADER_VALUE};
 use crate::registry::{RestInput, TOOLS, ToolDef};
 
 /// The UTCP specification version the manual follows.
@@ -42,6 +47,7 @@ fn tool(t: &ToolDef, origin: &str) -> Value {
         "name": "meeting_mobayilo",
         "url": format!("{origin}{}", t.rest.path),
         "http_method": t.rest.method.as_str(),
+        "headers": { UTCP_HEADER: UTCP_HEADER_VALUE },
     });
     let inputs = match t.rest.input {
         RestInput::Query { params, .. } => query_schema(params),
@@ -100,6 +106,10 @@ mod tests {
         let cities = tools.iter().find(|t| t["name"] == "search_cities").unwrap();
         assert_eq!(cities["tool_call_template"]["http_method"], "GET");
         assert!(cities["tool_call_template"].get("body_field").is_none());
+        assert_eq!(
+            cities["tool_call_template"]["headers"]["x-meeting-client"],
+            "utcp"
+        );
         assert_eq!(cities["inputs"]["required"], json!(["q"]));
         assert_eq!(cities["outputs"]["properties"]["success"]["const"], true);
         // No nulls anywhere (the TypeScript client rejects them) and no `$`

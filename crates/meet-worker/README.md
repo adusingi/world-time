@@ -21,6 +21,7 @@ is the root `wrangler.jsonc`. It serves:
 | `GET /utcp` | UTCP manual: HTTP call templates for the REST routes |
 | `GET /.well-known/agent-card.json` | A2A 1.0 agent card, skills = the tools |
 | `GET /llms.txt` | Plain-text guide for agents, with examples |
+| `GET /.well-known/mcp-registry-auth` | MCP Registry domain proof, from the secret `MCP_REGISTRY_AUTH`; 404 when unset |
 
 `/api/v1` answers `{ "success": true, "data": … }` or
 `{ "success": false, "error": { "code", "message" } }`, sends
@@ -54,7 +55,10 @@ src/
                  registry; drift.rs tests that all views list the same tools
   registry/      the Tool trait, ToolDef (type-erased) and TOOLS
   tools/         one file per tool
-  host.rs        the Host trait (clock, KV, cached fetch, rate limit) + test double
+  metrics/       usage data points (Analytics Engine), one per tool call
+  mcp_registry.rs  /.well-known/mcp-registry-auth; tests that server.json matches
+  host.rs        the Host trait (clock, KV, cached fetch, rate limit, metrics,
+                 vars) + test double
   http.rs, error.rs
 ```
 
@@ -132,6 +136,58 @@ tool names with the same input schemas (`$ref`s resolved).
 
 Everything except `glue.rs` is plain Rust, tested natively with `cargo test`
 against an in-memory `Host`.
+
+## Usage metrics (ticket 06)
+
+One [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/)
+data point per tool call, dataset `meeting_mobayilo_usage` (binding `USAGE`).
+The write goes through `Host::record`: `writeDataPoint` is synchronous and
+does not wait, and an error is logged and dropped, so metrics never fail or
+slow a call. `wrangler dev` accepts the writes and drops them.
+
+| Column | Field | Values |
+|---|---|---|
+| `index1` | tool (sampling key) | same as `blob2` |
+| `blob1` | interface | `rest`, `utcp`, `mcp` |
+| `blob2` | tool | a registry tool name; `initialize` (MCP handshake); `unknown` (unknown MCP tool, or a rate-limited MCP request whose body was not read) |
+| `blob3` | outcome | `ok` or the error code (`invalid_request`, `unknown_time_zone`, `rate_limited`, `method_not_allowed`, …; MCP protocol errors: `invalid_params`, `parse_error`, …) |
+| `blob4` | latency bucket | `<50ms`, `50-200ms`, `200ms-1s`, `>1s` |
+| `blob5` | country | `request.cf.country` (two letters), else empty |
+| `blob6` | MCP client name | `clientInfo.name` from `initialize` (legacy) or `_meta["io.modelcontextprotocol/clientInfo"]` (2026-07-28); printable ASCII, ≤ 64 bytes; empty for REST/UTCP |
+| `blob7` | MCP client version | as `blob6` |
+| `double1` | latency, ms | rounded; the Worker clock moves only across I/O, so this is wait time, not CPU |
+
+Nothing else is written: **no IP address, no request body or query, no
+User-Agent, no tool arguments or results**. An unknown MCP tool name is
+stored as `unknown`, never as sent. Recorded: REST tool routes (not the
+OpenAPI document, not CORS preflights), `POST /mcp` with `initialize` or
+`tools/call` (not `tools/list`, `ping`, notifications), and rate-limited
+calls on both.
+
+**UTCP vs REST.** UTCP clients call the same `/api/v1` routes. The manual's
+call templates carry `"headers": { "x-meeting-client": "utcp" }`; both
+python-utcp (utcp-http 1.1) and typescript-utcp (@utcp/http 1.1) send a
+template's static `headers` with every call (checked against a header-logging
+proxy, 2026-12-06). A request with that header counts as `utcp`, any other
+as `rest`. The header is allowed in the CORS preflight.
+
+Saved queries: `scripts/usage/queries/*.sql`, run with `pnpm usage <name>`
+(needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_ANALYTICS_TOKEN`, an API token
+with *Account Analytics: Read*; see `docs/RUNBOOK.md`).
+
+## MCP Registry
+
+`server.json` (repo root) is the entry for the official MCP Registry:
+`com.mobayilo.meeting/planner`, remote `streamable-http` at
+`https://meeting.mobayilo.com/mcp`. `pnpm registry:validate` checks it
+against the registry schema (CI runs it); a Rust test checks the name,
+version and URL against the Worker. The namespace is proven by HTTP
+verification on meeting.mobayilo.com: the Worker serves the secret
+`MCP_REGISTRY_AUTH` (`v=MCPv1; k=ed25519; p=…`, the public key only) at
+`/.well-known/mcp-registry-auth` as `text/plain`, and 404 while it is unset.
+HTTP verification of `meeting.mobayilo.com` grants only
+`com.mobayilo.meeting/*`; `com.mobayilo/*` would need the file on the apex
+or a DNS record. Owner steps: `docs/RUNBOOK.md`, "After the cutover".
 
 ## Build, run, check
 
