@@ -146,8 +146,8 @@ export function AgentsPage() {
             Privacy
           </h2>
           <p className="mt-3 text-muted">
-            We count tool calls: which tool, which interface, success or error, the country, and the name of the MCP client. We do
-            not store IP addresses or what you send. A share link stores only its list of cities.
+            We count tool calls: which tool, which interface, success or error, the country, and the name of the MCP client. The counts
+            hold no IP addresses and nothing you send. There are no accounts, and a share link stores only its list of cities.
           </p>
         </section>
       </main>
