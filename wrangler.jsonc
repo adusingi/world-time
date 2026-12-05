@@ -12,11 +12,13 @@
   // runtime with `cloudflare:workers` tracing (wrangler >= 4.171).
   "compatibility_date": "2026-12-01",
   // worker-build compiles the crate to wasm and writes
-  // crates/meet-worker/build/index.js. `wrangler dev` reruns it when a file
-  // under crates/ changes. Run `pnpm build` first: it writes dist/.
+  // crates/meet-worker/build/index.js. `wrangler dev` reruns it when a Rust
+  // source of the Worker changes. Watch only the src/ folders: the build
+  // output is under crates/ too, and watching it rebuilds forever.
+  // Run `pnpm build` first: it writes dist/.
   "build": {
     "command": "worker-build --release crates/meet-worker",
-    "watch_dir": "crates"
+    "watch_dir": ["crates/meet-core/src", "crates/meet-worker/src"]
   },
   "assets": {
     "directory": "dist",
