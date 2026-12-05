@@ -106,6 +106,8 @@ impl Tool for GetCurrentTime {
             build: from_query,
         },
     };
+    const TAGS: &'static [&'static str] = &["time zones", "clock", "now"];
+    const EXAMPLE: &'static str = r#"{"tzs": ["Asia/Tokyo", "Europe/Paris"]}"#;
     type Input = GetCurrentTimeRequest;
     type Output = GetCurrentTimeResponse;
 

@@ -5,7 +5,7 @@ use schemars::generate::SchemaSettings;
 use serde_json::{Map, Value, json};
 
 use crate::error::ErrorBody;
-use crate::registry::{RestInput, TOOLS, ToolDef};
+use crate::registry::{RestInput, TOOLS, ToolDef, schema_settings};
 
 const DESCRIPTION: &str = "Time-zone tools for people and agents: find the best meeting \
     times across time zones, convert times, look up a city's time zone, get the current time, \
@@ -16,7 +16,7 @@ const DESCRIPTION: &str = "Time-zone tools for people and agents: find the best 
 /// The OpenAPI 3.1 document, with `origin` as the server URL.
 #[must_use]
 pub fn openapi(origin: &str) -> Value {
-    let settings = SchemaSettings::draft2020_12().with(|s| {
+    let settings = schema_settings(SchemaSettings::draft2020_12()).with(|s| {
         s.definitions_path = "/components/schemas".into();
         s.meta_schema = None;
     });
@@ -105,8 +105,8 @@ fn operation(tool: &ToolDef, generator: &mut SchemaGenerator) -> Value {
 fn error_response() -> Value {
     json!({
         "description": "Failure. error.code is stable: invalid_json, invalid_request, \
-            unknown_time_zone, out_of_range, not_found, method_not_allowed, payload_too_large, \
-            rate_limited, upstream_error or internal_error.",
+            unknown_time_zone, out_of_range, request_too_large, not_found, method_not_allowed, \
+            payload_too_large, rate_limited, upstream_error or internal_error.",
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } },
     })
 }

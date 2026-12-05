@@ -31,6 +31,13 @@ pub trait Tool {
     const DESCRIPTION: &'static str;
     /// How the REST API exposes the tool.
     const REST: Rest;
+    /// What calling the tool does to the world (MCP tool annotations).
+    const EFFECTS: Effects = Effects::READ_ONLY;
+    /// Keywords for the tool (UTCP tags, A2A skill tags).
+    const TAGS: &'static [&'static str];
+    /// A valid input, as JSON. Tests check that it parses as [`Tool::Input`]
+    /// and, for a `GET` binding, that the query parameter examples map to it.
+    const EXAMPLE: &'static str;
     /// The arguments.
     type Input: DeserializeOwned + JsonSchema;
     /// The result.
@@ -52,6 +59,32 @@ pub struct Rest {
     pub path: &'static str,
     /// Where the input comes from.
     pub input: RestInput,
+}
+
+/// What a tool call does to the world: the MCP tool annotation hints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Effects {
+    /// True when the tool changes nothing (MCP `readOnlyHint`).
+    pub read_only: bool,
+    /// True when repeating a call with the same input changes nothing more
+    /// (MCP `idempotentHint`). Never destructive: no tool deletes or overwrites.
+    pub idempotent: bool,
+    /// True when the tool reaches a service outside this one (MCP `openWorldHint`).
+    pub open_world: bool,
+}
+
+impl Effects {
+    /// Pure computation: changes nothing, talks to nothing outside.
+    pub const READ_ONLY: Self = Self {
+        read_only: true,
+        idempotent: true,
+        open_world: false,
+    };
+    /// A lookup in an outside service: changes nothing, but reaches out.
+    pub const LOOKUP: Self = Self {
+        open_world: true,
+        ..Self::READ_ONLY
+    };
 }
 
 /// Where a REST call's tool input comes from.
@@ -93,6 +126,12 @@ pub struct ToolDef {
     pub description: &'static str,
     /// See [`Tool::REST`].
     pub rest: Rest,
+    /// See [`Tool::EFFECTS`].
+    pub effects: Effects,
+    /// See [`Tool::TAGS`].
+    pub tags: &'static [&'static str],
+    /// See [`Tool::EXAMPLE`].
+    pub example: &'static str,
     input: fn(&mut SchemaGenerator) -> Schema,
     output: fn(&mut SchemaGenerator) -> Schema,
     input_root: fn() -> Schema,
@@ -109,6 +148,9 @@ impl ToolDef {
             title: T::TITLE,
             description: T::DESCRIPTION,
             rest: T::REST,
+            effects: T::EFFECTS,
+            tags: T::TAGS,
+            example: T::EXAMPLE,
             input: SchemaGenerator::subschema_for::<T::Input>,
             output: SchemaGenerator::subschema_for::<T::Output>,
             input_root: root_schema::<T::Input>,
@@ -141,6 +183,12 @@ impl ToolDef {
         (self.output)(generator)
     }
 
+    /// [`ToolDef::example`] as JSON.
+    #[must_use]
+    pub fn example_input(&self) -> Value {
+        serde_json::from_str(self.example).unwrap_or(Value::Null)
+    }
+
     /// Validate `input` against the tool's input type and run it.
     ///
     /// # Errors
@@ -162,5 +210,53 @@ fn call_erased<T: Tool>(host: &dyn Host, input: Value) -> ToolFuture<'_> {
 
 /// A standalone JSON Schema 2020-12 document for `T` (`$defs` inside).
 fn root_schema<T: JsonSchema>() -> Schema {
-    SchemaGenerator::new(SchemaSettings::draft2020_12()).into_root_schema_for::<T>()
+    SchemaGenerator::new(schema_settings(SchemaSettings::draft2020_12()))
+        .into_root_schema_for::<T>()
+}
+
+/// `base` plus the rules every agent-facing schema follows (all views use it).
+#[must_use]
+pub fn schema_settings(base: SchemaSettings) -> SchemaSettings {
+    base.with_transform(portable)
+}
+
+/// Make schemars output portable across agent clients:
+/// - an optional property (not in `required`) gets one `type`:
+///   `["string", "null"]` becomes `"string"`. Our optional fields are left
+///   out when empty, never sent as `null`, and a single `type` is what every
+///   model provider's schema dialect accepts;
+/// - number formats that are not JSON Schema formats (`uint32`, `int32`,
+///   `uint64`, `double`) are dropped; validators warn about them, and the
+///   `minimum` / `maximum` keywords carry the real limits.
+fn portable(schema: &mut Schema) {
+    if let Some(obj) = schema.as_object_mut() {
+        let numeric =
+            |f: &str| f == "double" || f == "float" || f.trim_start_matches('u').starts_with("int");
+        if obj
+            .get("format")
+            .and_then(Value::as_str)
+            .is_some_and(numeric)
+        {
+            obj.remove("format");
+        }
+        let required: Vec<Value> = obj
+            .get("required")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let props = obj.get_mut("properties").and_then(Value::as_object_mut);
+        for (name, prop) in props.into_iter().flatten() {
+            if required.iter().any(|r| r == name.as_str()) {
+                continue;
+            }
+            let Some(types) = prop.get("type").and_then(Value::as_array) else {
+                continue;
+            };
+            let kept: Vec<&Value> = types.iter().filter(|t| *t != "null").collect();
+            if let [only] = kept.as_slice() {
+                prop["type"] = (*only).clone();
+            }
+        }
+    }
+    schemars::transform::transform_subschemas(&mut portable, schema);
 }

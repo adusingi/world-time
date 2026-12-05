@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::ApiError;
 use crate::host::Host;
 use crate::http::Method;
-use crate::registry::{Rest, RestInput, Tool};
+use crate::registry::{Effects, Rest, RestInput, Tool};
 use crate::shortlinks::save_link;
 
 /// Most cities in one link.
@@ -51,6 +51,16 @@ impl Tool for CreateShareLink {
         path: "/api/v1/share-links",
         input: RestInput::JsonBody,
     };
+    // Writes the link to storage; the same cities always give the same link.
+    const EFFECTS: Effects = Effects {
+        read_only: false,
+        idempotent: true,
+        open_world: false,
+    };
+    const TAGS: &'static [&'static str] = &["share", "link", "planner"];
+    const EXAMPLE: &'static str = r#"{"cities": [
+        {"id": "tokyo", "city": "Tokyo", "country": "Japan", "tz": "Asia/Tokyo", "lat": 35.6895, "lng": 139.6917},
+        {"id": "paris", "city": "Paris", "country": "France", "tz": "Europe/Paris", "lat": 48.8566, "lng": 2.3522}]}"#;
     type Input = CreateShareLinkRequest;
     type Output = CreateShareLinkResponse;
 

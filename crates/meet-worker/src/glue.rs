@@ -27,17 +27,19 @@ async fn fetch(
 ) -> worker::Result<worker::Response> {
     let url = req.url()?;
     let method = Method::parse(req.method().as_ref());
-    // Only the API routes read a body; asset requests keep theirs intact.
-    let body = if method == Method::Post && url.path().starts_with("/api/") {
-        req.bytes().await?
-    } else {
-        Vec::new()
-    };
+    // Only the API and MCP routes read a body; asset requests keep theirs intact.
+    let body =
+        if method == Method::Post && (url.path().starts_with("/api/") || url.path() == "/mcp") {
+            req.bytes().await?
+        } else {
+            Vec::new()
+        };
     let plain = http::Request {
         method,
         body,
         client_ip: req.headers().get("cf-connecting-ip")?,
         geo: geo(&req),
+        headers: req.headers().entries().collect(),
         url,
     };
     let host = WorkerHost {

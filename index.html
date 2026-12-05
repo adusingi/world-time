@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>World Time</title>
+    <!-- Agent discovery: the same tools over UTCP, MCP, OpenAPI and A2A. -->
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Guide for AI agents" />
+    <link rel="service-desc" type="application/json" href="/api/v1/openapi.json" title="OpenAPI" />
+    <link rel="service-desc" type="application/json" href="/utcp" title="UTCP manual" />
+    <link rel="mcp-server" href="/mcp" title="MCP server (Streamable HTTP)" />
+    <link rel="agent-card" type="application/json" href="/.well-known/agent-card.json" title="A2A agent card" />
     <!-- Apply the saved theme before paint to avoid a flash of the default. -->
     <script>
       try {
