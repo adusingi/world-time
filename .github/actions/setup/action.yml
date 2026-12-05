@@ -1,0 +1,68 @@
+# Shared setup for ci.yml and deploy.yml: Rust (pinned) with the wasm32
+# target, the wasm tools, Node + pnpm, and the dependency caches.
+#
+# Bump the pins together with the local tools (README.md, "Getting started"):
+# - rust: the toolchain clippy runs with. A new stable Rust can add lints,
+#   so CI moves only when we move it.
+# - wasm-bindgen-cli: must equal the wasm-bindgen crate in Cargo.lock
+#   (scripts/build-wasm.mjs checks it).
+# - worker-build: the version crates/meet-worker/README.md names.
+name: Setup toolchains
+description: Rust + wasm32, wasm-bindgen-cli, worker-build, Node and pnpm, with caches.
+
+inputs:
+  rust:
+    description: Rust toolchain version
+    default: "1.99.1"
+  wasm-bindgen:
+    description: wasm-bindgen-cli version (= the wasm-bindgen crate in Cargo.lock)
+    default: "0.2.130"
+  worker-build:
+    description: worker-build version
+    default: "0.9.0"
+  node:
+    description: Node.js version
+    default: "22"
+
+runs:
+  using: composite
+  steps:
+    - name: Rust toolchain
+      shell: bash
+      env:
+        RUST_VERSION: ${{ inputs.rust }}
+      run: |
+        rustup toolchain install "$RUST_VERSION" --profile minimal \
+          --component rustfmt,clippy --target wasm32-unknown-unknown
+        rustup default "$RUST_VERSION"
+        rustc --version
+
+    # Caches ~/.cargo (registry, git, bin) and target/. The key includes the
+    # rustc version and Cargo.lock. Pushes to main and development save it;
+    # pull requests restore it.
+    - name: Cargo cache
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: world-time
+        save-if: ${{ github.event_name == 'push' }}
+
+    # wasm-bindgen-cli comes as a prebuilt binary. worker-build has no release
+    # binaries, so the action falls back to cargo-binstall.
+    - name: wasm-bindgen-cli and worker-build
+      uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+      with:
+        tool: wasm-bindgen@${{ inputs.wasm-bindgen }},worker-build@${{ inputs.worker-build }}
+
+    # Reads the pnpm version from package.json ("packageManager").
+    - name: pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node }}
+        cache: pnpm
+
+    - name: Install JS dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
