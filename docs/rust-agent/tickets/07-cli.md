@@ -4,14 +4,14 @@ title: "07 — The meet CLI: local, offline, agent-friendly"
 description: Move the tool registry into a shared crate and build a native CLI (meet) on it, so coding agents, scripts and people can plan meetings locally and offline, with releases through GitHub and Homebrew.
 ticket_type: feature
 status: todo
-blocked_by: [06]
+blocked_by: [05, 06]
 branch: feat/cli
-timestamp: 2026-12-06T08:28:58+09:00
+timestamp: 2026-12-06T08:29:07+09:00
 ---
 
 # 07 — The `meet` CLI: local, offline, agent-friendly
 
-Part of [the map](/docs/rust-agent/map.md). Decision D7 (one tool registry) now covers
+Part of [the map](/docs/rust-agent/map.md). Starts only after the production cutover (ticket 05, owner) and ticket 06 (owner, 2026-12-06). Decision D7 (one tool registry) now covers
 a fifth view: CLI commands.
 
 ## Why
