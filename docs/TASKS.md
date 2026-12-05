@@ -26,6 +26,29 @@ STATUS EMOJIS
 
 ---
 
+## ✅ Per-City Colours — 2026-12-05
+**Objective:** Each city has its own colour, the same in the planner list and on
+the dial, so a list row and its dial label match at a glance.
+**Branch:** `feat/city-colors`
+
+### Done ✅
+- [x] `src/cityColors.ts` + `--city-source`, `--city-1…10` in `index.css` (deeper tones on light themes)
+- [x] `Row.color` (useConverter) → dial label, time, marker, reading line, map dot; list name and source dot
+- [x] Dial: another-day time keeps the city colour, with an amber `+1`/`−1` tag
+- [x] Source amber is theme-aware (was too pale on light themes, incl. the list's other-day date)
+- [x] Three copies of the amber hex merged into `cityColors.ts`
+
+**Test checklist**
+- [x] `pnpm build` green
+- [x] Screenshots with 10 cities: `world-time` (dark) and `paper` (light)
+
+**Deferred / Remaining**
+- Colours follow list order: removing a city shifts the colours of the cities below it
+- Merged dial labels (e.g. "PARIS +2") show the first city's colour
+- Globe labels still use the theme accent for targets
+
+---
+
 ## ✅ Short Share Links — 2026-12-05
 **Objective:** "Share plan" copies a short link (`meeting.mobayilo.com/s/<id>`)
 instead of a ~170-char `?m=` link that grows with every city.

@@ -14,7 +14,8 @@ import {
   type DialCity,
   type LabelStyle,
 } from "./dialModel.ts";
-import { CityLabel, Crown, FaceLabel, Hand, R, SecondsHand, SOURCE } from "./DialParts.tsx";
+import { CityLabel, Crown, DAY_GAP, DAY_SCALE, dayTag, FaceLabel, Hand, R, SecondsHand, TIME_GAP } from "./DialParts.tsx";
+import { SOURCE_COLOR } from "./cityColors.ts";
 import { DialMap } from "./DialMap.tsx";
 import { useRingRotation } from "./useDialMotion.ts";
 import { useDialInput, VIEW } from "./useDialInput.ts";
@@ -49,7 +50,10 @@ function textWidth(text: string, size: number, family: string, weight = 400, spa
 function labelWidth(c: DialCity, s: LabelStyle, family: string): number {
   if (c.reference) return textWidth(labelText(c, 0), s.refSize, family, 500, 0.06);
   const name = textWidth(labelText(c, s.maxChars), s.nameSize, family, 600, 0.06);
-  return s.showTime ? name + 6 + textWidth(c.time, s.timeSize, MONO) : name;
+  if (!s.showTime) return name;
+  const time = TIME_GAP + textWidth(c.time, s.timeSize, MONO);
+  const day = c.dayShift ? DAY_GAP + textWidth(dayTag(c.dayShift), s.timeSize * DAY_SCALE, MONO) : 0;
+  return name + time + day;
 }
 
 // Switch to compact labels when the dial renders small (phones).
@@ -166,7 +170,7 @@ export function WorldDial({ conv, className }: { conv: Converter; className?: st
           </text>
         );
       })}
-      <circle cx={sun.x} cy={sun.y} r={3.2} style={{ fill: SOURCE }} />
+      <circle cx={sun.x} cy={sun.y} r={3.2} style={{ fill: SOURCE_COLOR }} />
       <path d={`M ${moon.x + 1.2} ${moon.y - 3.4} a 3.4 3.4 0 1 0 0 6.8 a 2.6 2.6 0 1 1 0 -6.8 Z`} className="fill-muted" />
 
       {/* city markers + labels on the fixed outer ring */}

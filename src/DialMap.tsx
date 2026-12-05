@@ -6,9 +6,9 @@ import { wrap180 } from "./dialModel.ts";
 // The dial face: Earth seen from above the North Pole, turned so the source
 // city's longitude points to 12 o'clock. The night shadow follows the shown
 // time (including the ring's tween), so it turns together with the 24-hour
-// ring. The user's cities are dots; the source is amber, like on the globe.
+// ring. The user's cities are dots in their own colours (cityColors.ts);
+// the source is amber, like on the globe.
 
-const SOURCE = "#fbbf24";
 const LAND = "var(--dial-land)"; // tones per theme: see index.css
 const NIGHT = "var(--dial-night)";
 
@@ -63,8 +63,7 @@ export function DialMap({ rows, instant, r }: { rows: Row[]; instant: Date; r: n
             return (
               <circle
                 key={row.city.id} cx={p.x} cy={p.y} r={row.isSource ? 3 : 2.2}
-                className={row.isSource ? undefined : "fill-accent"}
-                style={row.isSource ? { fill: SOURCE } : undefined}
+                style={{ fill: row.color }}
               />
             );
           })}

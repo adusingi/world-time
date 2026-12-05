@@ -14,12 +14,14 @@ import {
 } from "./timezone.ts";
 import { detectSource } from "./detectSource.ts";
 import { parseSharedCities } from "./shareLink.ts";
+import { cityColor, SOURCE_COLOR } from "./cityColors.ts";
 
 export type Row = {
   city: City;
   fmt: Formatted;
   diff: number; // whole hours from source
   isSource: boolean;
+  color: string; // the city's colour in the list and on the dial (cityColors.ts)
 };
 
 // Current wall-clock date + time in a given zone, read off the device clock via
@@ -174,11 +176,13 @@ export function useConverter() {
   const rows: Row[] = useMemo(() => {
     const srcKey = cityKey(source);
     const list = [source, ...targets.filter((t) => cityKey(t) !== srcKey)];
-    return list.map((city) => ({
+    // list[0] is always the source; the targets take the palette in order.
+    return list.map((city, i) => ({
       city,
       fmt: formatInZone(sourceInstant, city.tz, hour12),
       diff: hourDiff(source.tz, city.tz, sourceInstant),
-      isSource: cityKey(city) === srcKey,
+      isSource: i === 0,
+      color: i === 0 ? SOURCE_COLOR : cityColor(i - 1),
     }));
   }, [source, targets, sourceInstant, hour12]);
 

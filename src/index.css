@@ -163,6 +163,40 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   width: max-content;
 }
 
+/* City colours (cityColors.ts): one per target city, in list order, used for
+   its name in the planner list and its label, marker and dot on the dial.
+   Amber is kept for the source city and the emerald family for the accent.
+   Light themes take deeper tones so the names stay readable. */
+:root {
+  --city-source: #fbbf24; /* amber: the source city, and "another day" */
+  --city-1: #f472b6;  /* pink */
+  --city-2: #38bdf8;  /* sky */
+  --city-3: #a78bfa;  /* violet */
+  --city-4: #fb923c;  /* orange */
+  --city-5: #a3e635;  /* lime */
+  --city-6: #22d3ee;  /* cyan */
+  --city-7: #e879f9;  /* fuchsia */
+  --city-8: #f87171;  /* red */
+  --city-9: #818cf8;  /* indigo */
+  --city-10: #2dd4bf; /* teal */
+}
+html[data-theme="catppuccin-latte"],
+html[data-theme="solarized-light"],
+html[data-theme="rose-pine-dawn"],
+html[data-theme="paper"] {
+  --city-source: #b45309;
+  --city-1: #db2777;
+  --city-2: #0284c7;
+  --city-3: #7c3aed;
+  --city-4: #ea580c;
+  --city-5: #4d7c0f;
+  --city-6: #0e7490;
+  --city-7: #c026d3;
+  --city-8: #dc2626;
+  --city-9: #4f46e5;
+  --city-10: #0f766e;
+}
+
 /* World-time dial map: land and night tones. Dark themes need a stronger
    shadow to show at all; on the light themes the same shadow would be a blot. */
 :root {

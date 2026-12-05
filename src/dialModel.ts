@@ -83,6 +83,7 @@ export type DialCity = {
   dayShift: number; // -1 / 0 / +1 calendar day vs the source
   isSource: boolean;
   working: boolean;
+  color: string; // the first city's colour (the source's, when it is in the group)
 };
 
 export function dialCities(rows: Row[], instant: Date): { sourceHours: number; cities: DialCity[] } {
@@ -97,8 +98,10 @@ export function dialCities(rows: Row[], instant: Date): { sourceHours: number; c
     const g = groups.get(key);
     if (g) {
       // Keep the source's name first in a shared marker.
-      if (r.isSource) g.names.unshift(r.city.city);
-      else g.names.push(r.city.city);
+      if (r.isSource) {
+        g.names.unshift(r.city.city);
+        g.color = r.color;
+      } else g.names.push(r.city.city);
       g.isSource ||= r.isSource;
       continue;
     }
@@ -111,6 +114,7 @@ export function dialCities(rows: Row[], instant: Date): { sourceHours: number; c
       dayShift: Math.sign(wall.date.localeCompare(srcWall.date)),
       isSource: r.isSource,
       working: wall.hours >= WORK_START && wall.hours < WORK_END,
+      color: r.color,
     });
   }
   return { sourceHours: srcWall.hours, cities: [...groups.values()] };
@@ -142,6 +146,7 @@ export function referenceCities(instant: Date, sourceHours: number, user: DialCi
       dayShift: 0,
       isSource: false,
       working: false,
+      color: "var(--muted-soft)",
     });
   }
   return out;
