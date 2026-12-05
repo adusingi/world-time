@@ -92,9 +92,9 @@ export function MeetingTimeline({ conv, children }: { conv: Converter; children?
             return (
               <div key={r.city.id} className="group flex items-center">
                 <div className="flex w-24 shrink-0 items-center gap-1.5 pr-3 sm:w-36">
-                  <span className="truncate text-sm text-fg">{r.city.city}</span>
+                  <span className="truncate text-sm" style={{ color: r.color }}>{r.city.city}</span>
                   {r.isSource ? (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: r.color }} />
                   ) : (
                     <button
                       onClick={() => conv.removeTarget(cityKey(r.city))}
@@ -138,7 +138,7 @@ export function MeetingTimeline({ conv, children }: { conv: Converter; children?
                     <span className="font-mono-slab text-sm text-muted">{r.fmt.time}</span>
                   </div>
                   {!r.isSource && r.fmt.date !== sourceDate && (
-                    <div className="absolute right-0 top-full mt-0.5 whitespace-nowrap text-xs text-amber-400/80">
+                    <div className="absolute right-0 top-full mt-0.5 whitespace-nowrap text-xs opacity-80" style={{ color: "var(--city-source)" }}>
                       {r.fmt.weekday}, {r.fmt.date}
                     </div>
                   )}

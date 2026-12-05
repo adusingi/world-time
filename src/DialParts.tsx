@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
 import { labelArc, labelText, polar, type DialCity, type LabelStyle } from "./dialModel.ts";
 import { useSecondsAngle } from "./useDialMotion.ts";
+import { SOURCE_COLOR } from "./cityColors.ts";
 
 // Drawing parts of the world-time dial (see WorldDial for the assembly).
 
-export const SOURCE = "#fbbf24"; // same amber as the source city on the globe
 export const R = {
   case: 212,
   cityIn: 158,
@@ -15,6 +15,12 @@ export const R = {
   face: 108,
   map: 104,
 };
+
+// Label pieces after the name; WorldDial measures labels with the same values.
+export const TIME_GAP = 6;
+export const DAY_GAP = 2;
+export const DAY_SCALE = 0.75;
+export const dayTag = (shift: number) => (shift > 0 ? "+1" : "\u22121");
 
 const svgId = (key: string) => `dial-${key.replace(/[^a-zA-Z0-9-]/g, "_")}`;
 
@@ -40,8 +46,8 @@ function ReferenceLabel({ c, s }: { c: DialCity & { r: number }; s: LabelStyle }
 export function CityLabel({ c, s }: { c: DialCity & { r: number }; s: LabelStyle }) {
   if (c.reference) return <ReferenceLabel c={c} s={s} />;
   const id = svgId(c.key);
-  const tone = c.isSource ? undefined : c.working ? "fill-fg" : "fill-muted-soft";
-  const amber = c.isSource ? { fill: SOURCE } : undefined;
+  // Each city in its own colour; outside working hours it fades back.
+  const ink = { fill: c.color, opacity: c.isSource || c.working ? 1 : 0.55 };
   const tip = polar(c.angle, R.ringOut + 1);
   const l = polar(c.angle - 2.4, R.cityIn + 7);
   const r = polar(c.angle + 2.4, R.cityIn + 7);
@@ -54,13 +60,9 @@ export function CityLabel({ c, s }: { c: DialCity & { r: number }; s: LabelStyle
       <line
         x1={line0.x} y1={line0.y} x2={tip.x} y2={tip.y}
         strokeWidth={c.isSource ? 1.4 : 1}
-        style={{ stroke: c.isSource ? SOURCE : "var(--foreground)", opacity: c.isSource ? 0.9 : 0.35 }}
+        style={{ stroke: c.color, opacity: c.isSource ? 0.9 : 0.5 }}
       />
-      <path
-        d={`M ${tip.x} ${tip.y} L ${l.x} ${l.y} L ${r.x} ${r.y} Z`}
-        className={c.isSource ? undefined : c.working ? "fill-accent" : "fill-muted-soft"}
-        style={amber}
-      />
+      <path d={`M ${tip.x} ${tip.y} L ${l.x} ${l.y} L ${r.x} ${r.y} Z`} style={ink} />
       {/* leader up to an outer-track label */}
       {c.r > R.cityIn + 30 && (
         <line x1={(l.x + r.x) / 2} y1={(l.y + r.y) / 2} x2={tick.x} y2={tick.y} strokeWidth={0.8} className="stroke-line" />
@@ -68,17 +70,19 @@ export function CityLabel({ c, s }: { c: DialCity & { r: number }; s: LabelStyle
       <path id={id} d={labelArc(c.angle, c.r)} fill="none" />
       <text dominantBaseline="central">
         <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
-          <tspan className={tone} style={amber} fontSize={s.nameSize} letterSpacing="0.06em" fontWeight={600}>
+          <tspan style={ink} fontSize={s.nameSize} letterSpacing="0.06em" fontWeight={600}>
             {labelText(c, s.maxChars)}
           </tspan>
-          {/* local time in the accent; amber when the city is on another day */}
+          {/* local time in the city's colour; "+1"/"−1" (amber, like the
+              list's date) when the city is on another day */}
           {s.showTime && (
-            <tspan
-              dx={6} fontSize={s.timeSize}
-              className={`font-mono-slab ${c.dayShift || c.isSource ? "" : "fill-accent"}`}
-              style={c.dayShift || c.isSource ? { fill: SOURCE, opacity: c.isSource ? 1 : 0.85 } : undefined}
-            >
+            <tspan dx={TIME_GAP} fontSize={s.timeSize} className="font-mono-slab" style={ink}>
               {c.time}
+            </tspan>
+          )}
+          {s.showTime && c.dayShift !== 0 && (
+            <tspan dx={DAY_GAP} fontSize={s.timeSize * DAY_SCALE} className="font-mono-slab" style={{ fill: SOURCE_COLOR, opacity: 0.85 }}>
+              {dayTag(c.dayShift)}
             </tspan>
           )}
         </textPath>

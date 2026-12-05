@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { Converter } from "./useConverter.ts";
 import { signed } from "./timezone.ts";
 
-const SOURCE_ACCENT = "#fbbf24"; // amber, so the hub city stands out
+import { SOURCE_HEX as SOURCE_ACCENT } from "./cityColors.ts"; // amber hub city
 const FALLBACK_ACCENT = "#34d399";
 
 // The active theme's accent colour (CSS var --accent), re-read whenever the
