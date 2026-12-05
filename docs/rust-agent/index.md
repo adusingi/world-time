@@ -2,8 +2,8 @@
 okf_version: "0.1"
 type: Index
 title: Rust core + agent-ready meeting planner
-description: Bundle for moving world-time's domain logic to Rust and exposing it to AI agents (REST, MCP, A2A card).
-timestamp: 2026-12-06T00:52:23+09:00
+description: Bundle for moving world-time's domain logic to Rust and exposing it to AI agents (REST, UTCP, MCP, A2A card).
+timestamp: 2026-12-06T01:07:51+09:00
 ---
 
 # Rust core + agent-ready meeting planner
@@ -13,6 +13,6 @@ timestamp: 2026-12-06T00:52:23+09:00
   - [01 — Golden fixtures + Rust core crate](/docs/rust-agent/tickets/01-rust-core.md)
   - [02 — WASM bridge: the browser uses the Rust core](/docs/rust-agent/tickets/02-wasm-frontend.md)
   - [03 — Rust Worker: assets, geo, share links, REST API](/docs/rust-agent/tickets/03-rust-worker.md)
-  - [04 — Agent surface: MCP, agent card, llms.txt](/docs/rust-agent/tickets/04-agent-surface.md)
+  - [04 — Agent surface: UTCP, MCP, agent card, llms.txt](/docs/rust-agent/tickets/04-agent-surface.md)
   - [05 — CI + production cutover to the Worker](/docs/rust-agent/tickets/05-ci-cutover.md)
 - [Log](/docs/rust-agent/log.md)
