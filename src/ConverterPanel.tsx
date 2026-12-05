@@ -5,25 +5,8 @@ import { cityKey } from "./cities.ts";
 import { buildShortShareUrl } from "./shareLink.ts";
 import { copyText } from "./clipboard.ts";
 import { useWeather } from "./useWeather.ts";
-import type { Converter, Row } from "./useConverter.ts";
-
-// Working hours used for the "best overlap" suggestion (local to each city).
-const WORK_START = 9;
-const WORK_END = 17;
-
-// The source hour where the most cities sit within working hours.
-function bestOverlap(rows: Row[]): { hour: number; count: number } {
-  let best = { hour: WORK_START, count: -1 };
-  for (let h = 0; h < 24; h++) {
-    let count = 0;
-    for (const r of rows) {
-      const local = (((h + (r.isSource ? 0 : Math.round(r.diff))) % 24) + 24) % 24;
-      if (local >= WORK_START && local < WORK_END) count++;
-    }
-    if (count > best.count) best = { hour: h, count };
-  }
-  return best;
-}
+import { bestOverlap } from "./bestOverlap.ts";
+import type { Converter } from "./useConverter.ts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
