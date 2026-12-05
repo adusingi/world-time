@@ -1,0 +1,895 @@
+{
+  "generator": "scripts/gen-fixtures.ts",
+  "encode": [
+    {
+      "name": "bundled",
+      "cities": [
+        {
+          "id": "okayama",
+          "city": "Okayama",
+          "country": "Japan",
+          "tz": "Asia/Tokyo",
+          "lat": 34.66,
+          "lng": 133.93
+        },
+        {
+          "id": "tokyo",
+          "city": "Tokyo",
+          "country": "Japan",
+          "tz": "Asia/Tokyo",
+          "lat": 35.68,
+          "lng": 139.69
+        },
+        {
+          "id": "kigali",
+          "city": "Kigali",
+          "country": "Rwanda",
+          "tz": "Africa/Kigali",
+          "lat": -1.94,
+          "lng": 30.06
+        },
+        {
+          "id": "paris",
+          "city": "Paris",
+          "country": "France",
+          "tz": "Europe/Paris",
+          "lat": 48.86,
+          "lng": 2.35
+        },
+        {
+          "id": "london",
+          "city": "London",
+          "country": "United Kingdom",
+          "tz": "Europe/London",
+          "lat": 51.51,
+          "lng": -0.13
+        },
+        {
+          "id": "brussels",
+          "city": "Brussels",
+          "country": "Belgium",
+          "tz": "Europe/Brussels",
+          "lat": 50.85,
+          "lng": 4.35
+        },
+        {
+          "id": "berlin",
+          "city": "Berlin",
+          "country": "Germany",
+          "tz": "Europe/Berlin",
+          "lat": 52.52,
+          "lng": 13.4
+        },
+        {
+          "id": "montreal",
+          "city": "Montreal",
+          "country": "Canada",
+          "tz": "America/Toronto",
+          "lat": 45.5,
+          "lng": -73.57
+        },
+        {
+          "id": "toronto",
+          "city": "Toronto",
+          "country": "Canada",
+          "tz": "America/Toronto",
+          "lat": 43.65,
+          "lng": -79.38
+        },
+        {
+          "id": "vancouver",
+          "city": "Vancouver",
+          "country": "Canada",
+          "tz": "America/Vancouver",
+          "lat": 49.28,
+          "lng": -123.12
+        },
+        {
+          "id": "newyork",
+          "city": "New York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        },
+        {
+          "id": "losangeles",
+          "city": "Los Angeles",
+          "country": "USA",
+          "tz": "America/Los_Angeles",
+          "lat": 34.05,
+          "lng": -118.24
+        }
+      ],
+      "value": "Okayama_Japan_Asia%2FTokyo_34.66_133.93~Tokyo_Japan_Asia%2FTokyo_35.68_139.69~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35~London_United%20Kingdom_Europe%2FLondon_51.51_-0.13~Brussels_Belgium_Europe%2FBrussels_50.85_4.35~Berlin_Germany_Europe%2FBerlin_52.52_13.4~Montreal_Canada_America%2FToronto_45.5_-73.57~Toronto_Canada_America%2FToronto_43.65_-79.38~Vancouver_Canada_America%2FVancouver_49.28_-123.12~New%20York_USA_America%2FNew%5FYork_40.71_-74.01~Los%20Angeles_USA_America%2FLos%5FAngeles_34.05_-118.24"
+    },
+    {
+      "name": "defaults",
+      "cities": [
+        {
+          "id": "okayama",
+          "city": "Okayama",
+          "country": "Japan",
+          "tz": "Asia/Tokyo",
+          "lat": 34.66,
+          "lng": 133.93
+        },
+        {
+          "id": "kigali",
+          "city": "Kigali",
+          "country": "Rwanda",
+          "tz": "Africa/Kigali",
+          "lat": -1.94,
+          "lng": 30.06
+        },
+        {
+          "id": "paris",
+          "city": "Paris",
+          "country": "France",
+          "tz": "Europe/Paris",
+          "lat": 48.86,
+          "lng": 2.35
+        }
+      ],
+      "value": "Okayama_Japan_Asia%2FTokyo_34.66_133.93~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35"
+    },
+    {
+      "name": "single",
+      "cities": [
+        {
+          "id": "newyork",
+          "city": "New York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        }
+      ],
+      "value": "New%20York_USA_America%2FNew%5FYork_40.71_-74.01"
+    },
+    {
+      "name": "odd",
+      "cities": [
+        {
+          "id": "t-São Paulo",
+          "city": "São Paulo",
+          "country": "Brazil",
+          "tz": "America/Sao_Paulo",
+          "lat": -23.55,
+          "lng": -46.63
+        },
+        {
+          "id": "t-Zürich",
+          "city": "Zürich",
+          "country": "Schweiz/Suisse",
+          "tz": "Europe/Zurich",
+          "lat": 47.37,
+          "lng": 8.54
+        },
+        {
+          "id": "t-Under_score~tilde",
+          "city": "Under_score~tilde",
+          "country": "A&B=C+D",
+          "tz": "Europe/London",
+          "lat": 0.125,
+          "lng": -0.125
+        },
+        {
+          "id": "t-100% Town",
+          "city": "100% Town",
+          "country": "Côte d'Ivoire",
+          "tz": "Africa/Abidjan",
+          "lat": 5.35,
+          "lng": -4
+        },
+        {
+          "id": "t-Emoji 🏙 City",
+          "city": "Emoji 🏙 City",
+          "country": "日本",
+          "tz": "Asia/Tokyo",
+          "lat": 35.689487,
+          "lng": 139.691706
+        },
+        {
+          "id": "t-Tiny",
+          "city": "Tiny",
+          "country": "Zero",
+          "tz": "UTC",
+          "lat": 1e-7,
+          "lng": 0
+        },
+        {
+          "id": "t-Paren (x)!*",
+          "city": "Paren (x)!*",
+          "country": "Q?#/",
+          "tz": "Asia/Kolkata",
+          "lat": -90,
+          "lng": 180
+        },
+        {
+          "id": "t-Huge digits",
+          "city": "Huge digits",
+          "country": "Pi",
+          "tz": "Asia/Kathmandu",
+          "lat": 27.717245000000002,
+          "lng": 85.32396
+        }
+      ],
+      "value": "S%C3%A3o%20Paulo_Brazil_America%2FSao%5FPaulo_-23.55_-46.63~Z%C3%BCrich_Schweiz%2FSuisse_Europe%2FZurich_47.37_8.54~Under%5Fscore%7Etilde_A%26B%3DC%2BD_Europe%2FLondon_0.125_-0.125~100%25%20Town_C%C3%B4te%20d'Ivoire_Africa%2FAbidjan_5.35_-4~Emoji%20%F0%9F%8F%99%20City_%E6%97%A5%E6%9C%AC_Asia%2FTokyo_35.689487_139.691706~Tiny_Zero_UTC_1e-7_0~Paren%20(x)!*_Q%3F%23%2F_Asia%2FKolkata_-90_180~Huge%20digits_Pi_Asia%2FKathmandu_27.717245000000002_85.32396"
+    }
+  ],
+  "parse": [
+    {
+      "name": "encoded-0",
+      "search": "?m=Okayama_Japan_Asia%2FTokyo_34.66_133.93~Tokyo_Japan_Asia%2FTokyo_35.68_139.69~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35~London_United%20Kingdom_Europe%2FLondon_51.51_-0.13~Brussels_Belgium_Europe%2FBrussels_50.85_4.35~Berlin_Germany_Europe%2FBerlin_52.52_13.4~Montreal_Canada_America%2FToronto_45.5_-73.57~Toronto_Canada_America%2FToronto_43.65_-79.38~Vancouver_Canada_America%2FVancouver_49.28_-123.12~New%20York_USA_America%2FNew%5FYork_40.71_-74.01~Los%20Angeles_USA_America%2FLos%5FAngeles_34.05_-118.24",
+      "result": {
+        "source": {
+          "id": "geo-34.66,133.93",
+          "city": "Okayama",
+          "country": "Japan",
+          "tz": "Asia/Tokyo",
+          "lat": 34.66,
+          "lng": 133.93
+        },
+        "targets": [
+          {
+            "id": "geo-35.68,139.69",
+            "city": "Tokyo",
+            "country": "Japan",
+            "tz": "Asia/Tokyo",
+            "lat": 35.68,
+            "lng": 139.69
+          },
+          {
+            "id": "geo--1.94,30.06",
+            "city": "Kigali",
+            "country": "Rwanda",
+            "tz": "Africa/Kigali",
+            "lat": -1.94,
+            "lng": 30.06
+          },
+          {
+            "id": "geo-48.86,2.35",
+            "city": "Paris",
+            "country": "France",
+            "tz": "Europe/Paris",
+            "lat": 48.86,
+            "lng": 2.35
+          },
+          {
+            "id": "geo-51.51,-0.13",
+            "city": "London",
+            "country": "United Kingdom",
+            "tz": "Europe/London",
+            "lat": 51.51,
+            "lng": -0.13
+          },
+          {
+            "id": "geo-50.85,4.35",
+            "city": "Brussels",
+            "country": "Belgium",
+            "tz": "Europe/Brussels",
+            "lat": 50.85,
+            "lng": 4.35
+          },
+          {
+            "id": "geo-52.52,13.4",
+            "city": "Berlin",
+            "country": "Germany",
+            "tz": "Europe/Berlin",
+            "lat": 52.52,
+            "lng": 13.4
+          },
+          {
+            "id": "geo-45.5,-73.57",
+            "city": "Montreal",
+            "country": "Canada",
+            "tz": "America/Toronto",
+            "lat": 45.5,
+            "lng": -73.57
+          },
+          {
+            "id": "geo-43.65,-79.38",
+            "city": "Toronto",
+            "country": "Canada",
+            "tz": "America/Toronto",
+            "lat": 43.65,
+            "lng": -79.38
+          },
+          {
+            "id": "geo-49.28,-123.12",
+            "city": "Vancouver",
+            "country": "Canada",
+            "tz": "America/Vancouver",
+            "lat": 49.28,
+            "lng": -123.12
+          },
+          {
+            "id": "geo-40.71,-74.01",
+            "city": "New York",
+            "country": "USA",
+            "tz": "America/New_York",
+            "lat": 40.71,
+            "lng": -74.01
+          },
+          {
+            "id": "geo-34.05,-118.24",
+            "city": "Los Angeles",
+            "country": "USA",
+            "tz": "America/Los_Angeles",
+            "lat": 34.05,
+            "lng": -118.24
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "encoded-1",
+      "search": "?m=Okayama_Japan_Asia%2FTokyo_34.66_133.93~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35",
+      "result": {
+        "source": {
+          "id": "geo-34.66,133.93",
+          "city": "Okayama",
+          "country": "Japan",
+          "tz": "Asia/Tokyo",
+          "lat": 34.66,
+          "lng": 133.93
+        },
+        "targets": [
+          {
+            "id": "geo--1.94,30.06",
+            "city": "Kigali",
+            "country": "Rwanda",
+            "tz": "Africa/Kigali",
+            "lat": -1.94,
+            "lng": 30.06
+          },
+          {
+            "id": "geo-48.86,2.35",
+            "city": "Paris",
+            "country": "France",
+            "tz": "Europe/Paris",
+            "lat": 48.86,
+            "lng": 2.35
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "encoded-2",
+      "search": "?m=New%20York_USA_America%2FNew%5FYork_40.71_-74.01",
+      "result": {
+        "source": {
+          "id": "geo-40.71,-74.01",
+          "city": "New York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "encoded-3",
+      "search": "?m=S%C3%A3o%20Paulo_Brazil_America%2FSao%5FPaulo_-23.55_-46.63~Z%C3%BCrich_Schweiz%2FSuisse_Europe%2FZurich_47.37_8.54~Under%5Fscore%7Etilde_A%26B%3DC%2BD_Europe%2FLondon_0.125_-0.125~100%25%20Town_C%C3%B4te%20d'Ivoire_Africa%2FAbidjan_5.35_-4~Emoji%20%F0%9F%8F%99%20City_%E6%97%A5%E6%9C%AC_Asia%2FTokyo_35.689487_139.691706~Tiny_Zero_UTC_1e-7_0~Paren%20(x)!*_Q%3F%23%2F_Asia%2FKolkata_-90_180~Huge%20digits_Pi_Asia%2FKathmandu_27.717245000000002_85.32396",
+      "result": {
+        "source": {
+          "id": "geo--23.55,-46.63",
+          "city": "São Paulo",
+          "country": "Brazil",
+          "tz": "America/Sao_Paulo",
+          "lat": -23.55,
+          "lng": -46.63
+        },
+        "targets": [
+          {
+            "id": "geo-47.37,8.54",
+            "city": "Zürich",
+            "country": "Schweiz/Suisse",
+            "tz": "Europe/Zurich",
+            "lat": 47.37,
+            "lng": 8.54
+          },
+          {
+            "id": "geo-0.125,-0.125",
+            "city": "Under_score~tilde",
+            "country": "A&B=C+D",
+            "tz": "Europe/London",
+            "lat": 0.125,
+            "lng": -0.125
+          },
+          {
+            "id": "geo-5.35,-4",
+            "city": "100% Town",
+            "country": "Côte d'Ivoire",
+            "tz": "Africa/Abidjan",
+            "lat": 5.35,
+            "lng": -4
+          },
+          {
+            "id": "geo-35.689487,139.691706",
+            "city": "Emoji 🏙 City",
+            "country": "日本",
+            "tz": "Asia/Tokyo",
+            "lat": 35.689487,
+            "lng": 139.691706
+          },
+          {
+            "id": "geo-1e-7,0",
+            "city": "Tiny",
+            "country": "Zero",
+            "tz": "UTC",
+            "lat": 1e-7,
+            "lng": 0
+          },
+          {
+            "id": "geo--90,180",
+            "city": "Paren (x)!*",
+            "country": "Q?#/",
+            "tz": "Asia/Kolkata",
+            "lat": -90,
+            "lng": 180
+          },
+          {
+            "id": "geo-27.717245000000002,85.32396",
+            "city": "Huge digits",
+            "country": "Pi",
+            "tz": "Asia/Kathmandu",
+            "lat": 27.717245000000002,
+            "lng": 85.32396
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "absent",
+      "search": "?x=1",
+      "result": null,
+      "error": null
+    },
+    {
+      "name": "empty",
+      "search": "?m=",
+      "result": null,
+      "error": null
+    },
+    {
+      "name": "bare-key",
+      "search": "?m",
+      "result": null,
+      "error": null
+    },
+    {
+      "name": "no-question-mark",
+      "search": "m=New%20York_USA_America%2FNew%5FYork_40.71_-74.01",
+      "result": {
+        "source": {
+          "id": "geo-40.71,-74.01",
+          "city": "New York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "first-m-wins",
+      "search": "?a=1&m=New%20York_USA_America%2FNew%5FYork_40.71_-74.01&m=Okayama_Japan_Asia%2FTokyo_34.66_133.93~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35",
+      "result": {
+        "source": {
+          "id": "geo-40.71,-74.01",
+          "city": "New York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "duplicates-deduped",
+      "search": "?m=Okayama_Japan_Asia%2FTokyo_34.66_133.93~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35~Okayama_Japan_Asia%2FTokyo_34.66_133.93~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35",
+      "result": {
+        "source": {
+          "id": "geo-34.66,133.93",
+          "city": "Okayama",
+          "country": "Japan",
+          "tz": "Asia/Tokyo",
+          "lat": 34.66,
+          "lng": 133.93
+        },
+        "targets": [
+          {
+            "id": "geo--1.94,30.06",
+            "city": "Kigali",
+            "country": "Rwanda",
+            "tz": "Africa/Kigali",
+            "lat": -1.94,
+            "lng": 30.06
+          },
+          {
+            "id": "geo-48.86,2.35",
+            "city": "Paris",
+            "country": "France",
+            "tz": "Europe/Paris",
+            "lat": 48.86,
+            "lng": 2.35
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "four-fields",
+      "search": "?m=A_B_UTC_1",
+      "result": null,
+      "error": null
+    },
+    {
+      "name": "six-fields",
+      "search": "?m=A_B_UTC_1_2_3",
+      "result": null,
+      "error": null
+    },
+    {
+      "name": "empty-name",
+      "search": "?m=_B_UTC_1_2~C_D_UTC_3_4",
+      "result": {
+        "source": {
+          "id": "geo-3,4",
+          "city": "C",
+          "country": "D",
+          "tz": "UTC",
+          "lat": 3,
+          "lng": 4
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "empty-tz",
+      "search": "?m=A_B__1_2~C_D_UTC_3_4",
+      "result": {
+        "source": {
+          "id": "geo-3,4",
+          "city": "C",
+          "country": "D",
+          "tz": "UTC",
+          "lat": 3,
+          "lng": 4
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "nan-lat",
+      "search": "?m=A_B_UTC_abc_2~C_D_UTC_3_4",
+      "result": {
+        "source": {
+          "id": "geo-3,4",
+          "city": "C",
+          "country": "D",
+          "tz": "UTC",
+          "lat": 3,
+          "lng": 4
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "infinity-lat",
+      "search": "?m=A_B_UTC_Infinity_2~C_D_UTC_3_4",
+      "result": {
+        "source": {
+          "id": "geo-3,4",
+          "city": "C",
+          "country": "D",
+          "tz": "UTC",
+          "lat": 3,
+          "lng": 4
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "empty-lat-is-zero",
+      "search": "?m=A_B_UTC__2",
+      "result": {
+        "source": {
+          "id": "geo-0,2",
+          "city": "A",
+          "country": "B",
+          "tz": "UTC",
+          "lat": 0,
+          "lng": 2
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "hex-lat",
+      "search": "?m=A_B_UTC_0x10_2",
+      "result": {
+        "source": {
+          "id": "geo-16,2",
+          "city": "A",
+          "country": "B",
+          "tz": "UTC",
+          "lat": 16,
+          "lng": 2
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "exp-lat",
+      "search": "?m=A_B_UTC_1e1_-2.50",
+      "result": {
+        "source": {
+          "id": "geo-10,-2.5",
+          "city": "A",
+          "country": "B",
+          "tz": "UTC",
+          "lat": 10,
+          "lng": -2.5
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "plus-and-dot",
+      "search": "?m=A_B_UTC_+5_.5",
+      "result": {
+        "source": {
+          "id": "geo-5,0.5",
+          "city": "A",
+          "country": "B",
+          "tz": "UTC",
+          "lat": 5,
+          "lng": 0.5
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "space-lat",
+      "search": "?m=A_B_UTC_%2012_2",
+      "result": null,
+      "error": null
+    },
+    {
+      "name": "plus-in-name",
+      "search": "?m=New+York_USA_America%2FNew%5FYork_40.71_-74.01",
+      "result": {
+        "source": {
+          "id": "geo-40.71,-74.01",
+          "city": "New+York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "dedupe-by-rounded-coords",
+      "search": "?m=A_B_UTC_1.001_2~C_D_UTC_1.004_2.001",
+      "result": {
+        "source": {
+          "id": "geo-1.001,2",
+          "city": "A",
+          "country": "B",
+          "tz": "UTC",
+          "lat": 1.001,
+          "lng": 2
+        },
+        "targets": []
+      },
+      "error": null
+    },
+    {
+      "name": "malformed-percent",
+      "search": "?m=A%ZZ_B_UTC_1_2~C_D_UTC_3_4",
+      "result": null,
+      "error": "URIError"
+    },
+    {
+      "name": "truncated-utf8",
+      "search": "?m=A%C3_B_UTC_1_2~C_D_UTC_3_4",
+      "result": null,
+      "error": "URIError"
+    },
+    {
+      "name": "unknown-tz",
+      "search": "?m=A_B_Mars%2FOlympus_1_2~C_D_UTC_3_4",
+      "result": {
+        "source": {
+          "id": "geo-1,2",
+          "city": "A",
+          "country": "B",
+          "tz": "Mars/Olympus",
+          "lat": 1,
+          "lng": 2
+        },
+        "targets": [
+          {
+            "id": "geo-3,4",
+            "city": "C",
+            "country": "D",
+            "tz": "UTC",
+            "lat": 3,
+            "lng": 4
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "trailing-tilde",
+      "search": "?m=New%20York_USA_America%2FNew%5FYork_40.71_-74.01~",
+      "result": {
+        "source": {
+          "id": "geo-40.71,-74.01",
+          "city": "New York",
+          "country": "USA",
+          "tz": "America/New_York",
+          "lat": 40.71,
+          "lng": -74.01
+        },
+        "targets": []
+      },
+      "error": null
+    }
+  ],
+  "city_key": [
+    {
+      "lat": 0.125,
+      "lng": -0.125,
+      "key": "0.13,-0.13"
+    },
+    {
+      "lat": 0.375,
+      "lng": 2.675,
+      "key": "0.38,2.67"
+    },
+    {
+      "lat": 1.005,
+      "lng": -1.005,
+      "key": "1.00,-1.00"
+    },
+    {
+      "lat": 0,
+      "lng": 0,
+      "key": "0.00,0.00"
+    },
+    {
+      "lat": -0.001,
+      "lng": 0.004,
+      "key": "-0.00,0.00"
+    },
+    {
+      "lat": 35.685,
+      "lng": 139.695,
+      "key": "35.69,139.69"
+    },
+    {
+      "lat": -33.8688,
+      "lng": 151.2093,
+      "key": "-33.87,151.21"
+    },
+    {
+      "lat": 1e-7,
+      "lng": -1e-7,
+      "key": "0.00,-0.00"
+    },
+    {
+      "lat": 90,
+      "lng": -180,
+      "key": "90.00,-180.00"
+    },
+    {
+      "lat": 12.345,
+      "lng": 67.891,
+      "key": "12.35,67.89"
+    }
+  ],
+  "short_link": [
+    {
+      "value": "Okayama_Japan_Asia%2FTokyo_34.66_133.93~Tokyo_Japan_Asia%2FTokyo_35.68_139.69~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35~London_United%20Kingdom_Europe%2FLondon_51.51_-0.13~Brussels_Belgium_Europe%2FBrussels_50.85_4.35~Berlin_Germany_Europe%2FBerlin_52.52_13.4~Montreal_Canada_America%2FToronto_45.5_-73.57~Toronto_Canada_America%2FToronto_43.65_-79.38~Vancouver_Canada_America%2FVancouver_49.28_-123.12~New%20York_USA_America%2FNew%5FYork_40.71_-74.01~Los%20Angeles_USA_America%2FLos%5FAngeles_34.05_-118.24",
+      "valid": true,
+      "id": "dmolrIS",
+      "id_after_one_collision": "dmolrISF",
+      "full_id": "dmolrISFO4dK5Dlm"
+    },
+    {
+      "value": "Okayama_Japan_Asia%2FTokyo_34.66_133.93~Kigali_Rwanda_Africa%2FKigali_-1.94_30.06~Paris_France_Europe%2FParis_48.86_2.35",
+      "valid": true,
+      "id": "dGrGEVE",
+      "id_after_one_collision": "dGrGEVEB",
+      "full_id": "dGrGEVEBY7VrYHFS"
+    },
+    {
+      "value": "New%20York_USA_America%2FNew%5FYork_40.71_-74.01",
+      "valid": true,
+      "id": "ns7YjJK",
+      "id_after_one_collision": "ns7YjJK1",
+      "full_id": "ns7YjJK1eZS5TWJc"
+    },
+    {
+      "value": "S%C3%A3o%20Paulo_Brazil_America%2FSao%5FPaulo_-23.55_-46.63~Z%C3%BCrich_Schweiz%2FSuisse_Europe%2FZurich_47.37_8.54~Under%5Fscore%7Etilde_A%26B%3DC%2BD_Europe%2FLondon_0.125_-0.125~100%25%20Town_C%C3%B4te%20d'Ivoire_Africa%2FAbidjan_5.35_-4~Emoji%20%F0%9F%8F%99%20City_%E6%97%A5%E6%9C%AC_Asia%2FTokyo_35.689487_139.691706~Tiny_Zero_UTC_1e-7_0~Paren%20(x)!*_Q%3F%23%2F_Asia%2FKolkata_-90_180~Huge%20digits_Pi_Asia%2FKathmandu_27.717245000000002_85.32396",
+      "valid": false,
+      "id": "jC0p0Yd",
+      "id_after_one_collision": "jC0p0YdM",
+      "full_id": "jC0p0YdMT7iCMrbk"
+    },
+    {
+      "value": "a",
+      "valid": true,
+      "id": "Dhp9Oi1",
+      "id_after_one_collision": "Dhp9Oi1p",
+      "full_id": "Dhp9Oi1pF604Vklf"
+    },
+    {
+      "value": "A_B_UTC_1_2",
+      "valid": true,
+      "id": "TQ17JbU",
+      "id_after_one_collision": "TQ17JbUZ",
+      "full_id": "TQ17JbUZqvmLCIK6"
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": true,
+      "id": "0reHtZL",
+      "id_after_one_collision": "0reHtZLw",
+      "full_id": "0reHtZLwrHcwM44T"
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "valid": false,
+      "id": "jLgwB39",
+      "id_after_one_collision": "jLgwB39f",
+      "full_id": "jLgwB39fVMV2MrnC"
+    },
+    {
+      "value": "",
+      "valid": false,
+      "id": "5IxLHpe",
+      "id_after_one_collision": "5IxLHpeE",
+      "full_id": "5IxLHpeEWjUSnpug"
+    },
+    {
+      "value": "bad value",
+      "valid": false,
+      "id": "jATqMMn",
+      "id_after_one_collision": "jATqMMnN",
+      "full_id": "jATqMMnN8F5rBp4W"
+    },
+    {
+      "value": "it's",
+      "valid": false,
+      "id": "KVoIzuE",
+      "id_after_one_collision": "KVoIzuEl",
+      "full_id": "KVoIzuEl69Ns8yWC"
+    }
+  ]
+}
