@@ -93,7 +93,7 @@ proptest! {
         }
         for pair in res.slots.windows(2) {
             let key = |s: &meet_core::MeetingSlot| {
-                (std::cmp::Reverse(s.participants_in_hours), s.out_of_hours_minutes, s.start)
+                (s.participants_busy, std::cmp::Reverse(s.participants_in_hours), s.out_of_hours_minutes, s.start)
             };
             prop_assert!(key(&pair[0]) < key(&pair[1]));
         }

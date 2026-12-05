@@ -68,7 +68,7 @@
           ]
         },
         "tz": {
-          "description": "IANA time zone name, for example \"Asia/Tokyo\" or \"America/New_York\". Not an abbreviation like \"EST\".",
+          "description": "IANA time zone name, for example \"Asia/Tokyo\" or \"America/New_York\".\nNot an abbreviation like \"EST\" and not a city name: use the\nsearch_cities tool to turn a city name into its time zone.",
           "type": "string"
         },
         "work_end": {

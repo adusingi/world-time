@@ -55,12 +55,14 @@ Input: participants (an IANA `tz`, local `work_start`/`work_end` as `"HH:MM"`
 with default 09:00 to 17:00, optional `busy` intervals), a `window` of RFC 3339
 instants, `duration_minutes`, `step_minutes` (default 15) and `max_results`
 (default 10). Candidate starts are `window.start + k * step`. The caller must
-align `window.start`.
+align `window.start`. A participant has an IANA zone only, never a city name.
+Agents turn a city name into a zone with the `search_cities` tool (Worker).
 
 **Ranking rule.** Slots are ordered by:
 
-1. the most participants whose whole slot is inside their working hours;
-2. the fewest participants with a busy clash (no clash first);
+1. the fewest participants with a busy clash (no clash first). A clash
+   means that someone cannot attend, which is worse than an early or late slot;
+2. the most participants whose whole slot is inside their working hours;
 3. the fewest total minutes outside working hours;
 4. the earliest start.
 
