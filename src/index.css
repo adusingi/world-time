@@ -130,9 +130,14 @@ html[data-theme="paper"] {
   --page-gradient: radial-gradient(circle at top left, rgba(21, 128, 61, 0.06), transparent 40%), linear-gradient(180deg, #ffffff 0%, #fbfcfa 100%);
 }
 
+/* The page gradient spans the whole document and scrolls with it. It is
+   not `background-attachment: fixed`, nor a fixed layer: those paint it one
+   screen tall, and on a long page (iOS Safari, full-page captures) the tint
+   then stops at a hard edge. The body background propagates to the canvas
+   and is sized to the root element, so it always reaches the page end. */
 body {
   min-height: 100vh;
-  background: var(--page-gradient) no-repeat fixed;
+  background: var(--page-gradient) no-repeat;
   background-color: var(--background);
   color: var(--foreground);
 }
