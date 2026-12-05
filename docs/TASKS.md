@@ -44,7 +44,7 @@ instead of a ~170-char `?m=` link that grows with every city.
 - [x] `wrangler pages dev`: create, idempotent re-create, resolve, unknown id, bad input
 - [x] Headless Chromium: click "Share plan" → clipboard has `/s/<id>` → opens the same 3 cities
 - [ ] Safari: click "Share plan" and paste (not testable headless here)
-- [ ] Production health check after deploy (see RUNBOOK)
+- [x] Production health check after deploy (see RUNBOOK) — 2026-12-05
 
 **Deferred / Remaining**
 - Rate limit on `POST /api/share` if abuse shows up (KV free tier: 1,000 writes/day)
