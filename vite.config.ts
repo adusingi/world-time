@@ -1,6 +1,7 @@
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
 
 // The app waits for the Rust core (src/wasm/*.wasm) before its first render.
 // Without a hint the browser would fetch the .wasm only after it has run the
@@ -29,8 +30,36 @@ function preloadWasm(): Plugin {
   };
 }
 
+const noWebgpu = fileURLToPath(new URL("./src/noWebgpu.ts", import.meta.url));
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadWasm()],
+  resolve: {
+    // three-globe imports the WebGPU build of three.js for a layer this app
+    // does not use. See src/noWebgpu.ts.
+    alias: [
+      { find: /^three\/webgpu$/, replacement: noWebgpu },
+      { find: /^three\/tsl$/, replacement: noWebgpu },
+    ],
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // three.js gets its own chunk: it changes less often than the globe
+        // code, so browsers keep it cached across releases.
+        manualChunks(id) {
+          if (id.includes("/node_modules/three/")) return "three";
+        },
+      },
+    },
+    // Two lazy chunks pass Vite's 500 kB default: `three` (about 640 kB
+    // minified, 165 kB gzip: the three.js core and WebGL renderer) and
+    // `GlobeView` (about 560 kB: three-globe, h3-js, d3). Neither can shrink
+    // without dropping the globe. Both load only with the globe view, after
+    // the first paint (src/WorldTime.tsx), so they do not delay the planner.
+    // The initial chunk (about 255 kB) stays far below this limit.
+    chunkSizeWarningLimit: 700,
+  },
   // Allow access through Cloudflare quick tunnels (random *.trycloudflare.com
   // subdomain each run). The leading dot matches the domain and any subdomain.
   server: {
