@@ -1,14 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CitySearch } from "./CitySearch.tsx";
 import { MeetingTimeline } from "./MeetingTimeline.tsx";
 import { cityKey } from "./cities.ts";
 import { buildShortShareUrl } from "./shareLink.ts";
 import { copyText } from "./clipboard.ts";
 import { useWeather } from "./useWeather.ts";
-import { bestOverlap } from "./bestOverlap.ts";
+import { bestOverlap } from "./core.ts";
+import { clock24 } from "./timezone.ts";
 import type { Converter } from "./useConverter.ts";
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 function fmtDate(d: string): string {
   const [y, m, day] = d.split("-").map(Number);
@@ -51,7 +50,15 @@ function ClockIcon() {
 export function ConverterPanel({ conv }: { conv: Converter }) {
   const source = conv.rows.find((r) => r.isSource)!;
   const weather = useWeather([source.city])[source.city.id];
-  const overlap = bestOverlap(conv.rows);
+  // The best one-hour slot of the source city's day. The label is formatted
+  // from the slot's start instant, so it is the hour the click plans, also on
+  // a DST day.
+  const sourceTz = source.city.tz;
+  const overlap = useMemo(() => {
+    const targetTzs = conv.rows.filter((r) => !r.isSource).map((r) => r.city.tz);
+    return bestOverlap(sourceTz, conv.date, targetTzs);
+  }, [sourceTz, conv.date, conv.rows]);
+  const overlapEnd = new Date(overlap.start.getTime() + 3_600_000);
   const [editingSource, setEditingSource] = useState(false);
   const [adding, setAdding] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -184,7 +191,7 @@ export function ConverterPanel({ conv }: { conv: Converter }) {
       {/* planner group: the best-overlap card sits above the timeline, on the right */}
       <div className="mb-6 flex justify-end">
         <button
-          onClick={() => conv.pickInstant(new Date(conv.sourceDayStart.getTime() + overlap.hour * 3_600_000))}
+          onClick={() => conv.pickInstant(overlap.start)}
           className="flex w-full items-center gap-4 rounded-2xl border border-accent/20 bg-accent/[0.06] px-5 py-3 text-left transition hover:border-accent/40 sm:w-auto"
           title="Plan the meeting at this hour"
         >
@@ -192,7 +199,7 @@ export function ConverterPanel({ conv }: { conv: Converter }) {
           <span className="flex flex-col">
             <span className="text-sm text-muted">Best overlap</span>
             <span className="font-mono-slab whitespace-nowrap font-bold text-accent-strong">
-              {pad(overlap.hour)}:00 – {pad((overlap.hour + 1) % 24)}:00
+              {clock24(overlap.start, sourceTz)} – {clock24(overlapEnd, sourceTz)}
             </span>
             {/* phones: the count goes under the time instead of beside it */}
             <span className="text-sm text-muted sm:hidden">

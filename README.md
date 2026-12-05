@@ -21,7 +21,8 @@ with a "best overlap" suggestion, live weather, and switchable themes.
 - 📍 **Auto-locates you** on first visit (Cloudflare edge geolocation) — falls back to
   your country's capital, then Okayama. No permission prompt.
 - 🔎 **Add any city worldwide** via free, keyless geocoding (Open-Meteo).
-- 🕒 **DST-correct timezone math** using only the browser `Intl` API — no backend.
+- 🕒 **DST-correct timezone math** in Rust (`crates/meet-core`, the `jiff` crate with a
+  bundled tz database), compiled to WebAssembly and run in the browser — no backend.
 - 🗓️ **Planner timeline** — per-city working-hour bands on a shared 24h axis, a "now"
   line, a "best overlap" suggestion, and off-day date labels.
 - ⛅ **Live weather** for your city (Open-Meteo).
@@ -33,6 +34,8 @@ with a "best overlap" suggestion, live weather, and switchable themes.
 - **React 19** + **TypeScript** (strict) + **Vite 6**
 - **Tailwind CSS 4** with CSS-variable theme tokens
 - **react-globe.gl** (Three.js / WebGL) for the globe
+- **Rust → WebAssembly** (`crates/meet-wasm`, wasm-bindgen) for the domain logic:
+  time-zone maths, best overlap, share links, city validation
 - **Cloudflare Pages** (static hosting) + a single **Pages Function** (`functions/geo.js`)
   for edge geolocation
 - No database, no API keys — all data comes from the browser calling free,
@@ -42,6 +45,16 @@ with a "best overlap" suggestion, live weather, and switchable themes.
 
 Requires **Node ≥ 20** and **pnpm** (the repo pins `pnpm@11.7.0` via `packageManager`;
 with [corepack](https://nodejs.org/api/corepack.html) enabled it's used automatically).
+
+The app's logic is Rust compiled to WebAssembly, so you also need **Rust** (via
+[rustup](https://rustup.rs)), its WASM target and the wasm-bindgen CLI. The CLI
+version must be exactly the `wasm-bindgen` version in `Cargo.lock`
+(`pnpm wasm` checks it and prints the install command if it differs):
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+```
 
 ```bash
 git clone https://github.com/adusingi/world-time.git
@@ -53,7 +66,8 @@ pnpm dev            # Vite dev server (http://localhost:5173)
 Other scripts:
 
 ```bash
-pnpm build          # tsc -b (type-check) + vite build -> dist/
+pnpm wasm           # Rust -> src/wasm/ (gitignored); dev and build run it first
+pnpm build          # pnpm wasm + tsc -b (type-check) + vite build -> dist/
 pnpm preview        # serve the production build locally
 ```
 
@@ -65,6 +79,10 @@ pnpm preview        # serve the production build locally
 ## Project structure
 
 ```
+crates/meet-core     Rust domain logic: tz maths, best times, share links
+crates/meet-wasm     meet-core for the browser (wasm-bindgen) -> src/wasm/
+crates/meet-worker   Rust Cloudflare Worker (API, agents)
+scripts/build-wasm.mjs  `pnpm wasm`: cargo build + wasm-bindgen
 functions/geo.js     Cloudflare Pages Function — visitor geo from request.cf
 public/              Static assets (world country polygons for the globe)
 src/
@@ -77,7 +95,8 @@ src/
   ConverterPanel.tsx Hero clock, controls, best-overlap, add-city
   MeetingTimeline.tsx Working-hour timeline with now/planned lines
   useConverter.ts    Core state (source/targets, time, live tick, persistence)
-  timezone.ts        DST-correct Intl timezone math
+  core.ts            The only door to the Rust core (src/wasm/, built by pnpm wasm)
+  timezone.ts        Intl display formatting (time, weekday, date, zone abbr)
   geocode.ts         Open-Meteo city search
   detectSource.ts    First-visit location detection (+ capitals.ts fallback)
   weather.ts/useWeather.ts  Batched Open-Meteo weather
@@ -92,6 +111,11 @@ Deployed as a static site on **Cloudflare Pages** with Git integration (push to
 
 - **Build command:** `pnpm run build`
 - **Output directory:** `dist`
+
+The build now compiles Rust to WebAssembly (`pnpm wasm`), so the build image
+needs Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` (see
+Getting started). Ticket 05 (`docs/rust-agent/`) moves the build to GitHub
+Actions for this reason.
 
 `pnpm-workspace.yaml` marks this repo as its own pnpm root and allowlists the
 `esbuild`/`sharp`/`workerd` build scripts. Build tools live in `dependencies` (not

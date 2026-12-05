@@ -539,6 +539,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "meet-wasm"
+version = "0.1.0"
+dependencies = [
+ "meet-core",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "meet-worker"
 version = "0.1.0"
 dependencies = [

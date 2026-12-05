@@ -4,3 +4,4 @@
 - 2026-12-06 — Added UTCP (owner request) and decision D7: one tool registry generates UTCP, OpenAPI, MCP and the A2A card. Tickets 03 and 04 updated.
 - 2026-12-06 — Ticket 01 done on `feat/rust-core`: golden fixtures from the TS code, `meet-core` crate (jiff + bundled tzdb, `find_meeting_times`, `convert_time`, byte-identical share links, JsonSchema types). TS-vs-Rust differences listed in the crate README.
 - 2026-12-06 — Ticket 03 done on `feat/rust-worker`: `meet-worker` (workers-rs 0.9) serves `dist/`, ports `/geo`, `/api/share`, `/s/:id` with JS-identical ids, and adds `/api/v1` + OpenAPI from one tool registry (5 tools). Ranking now puts busy clashes first.
+- 2026-12-06 — Ticket 02 done on `feat/wasm-frontend`: `meet-wasm` (wasm-bindgen 0.2.130, 208 KB gzip) replaces the TS time maths, best overlap, share-link format and `isCity`; the globe is now a lazy chunk, so first paint is faster than before. Workspace release profile is `opt-level = "z"`.

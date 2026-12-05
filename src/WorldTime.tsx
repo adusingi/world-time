@@ -1,9 +1,15 @@
+import { lazy, Suspense, useEffect } from "react";
 import { useConverter } from "./useConverter.ts";
-import { GlobeView } from "./GlobeView.tsx";
 import { WorldDial, DialHint } from "./WorldDial.tsx";
 import { ConverterPanel } from "./ConverterPanel.tsx";
 import { Footer } from "./Footer.tsx";
 import { useLeftView, ViewToggle } from "./ViewToggle.tsx";
+
+// The globe (Three.js, most of the JS) is its own chunk, so the first paint
+// does not wait for it. It is fetched right after that paint, so switching to
+// the globe is still instant.
+const loadGlobe = () => import("./GlobeView.tsx");
+const GlobeView = lazy(() => loadGlobe().then((m) => ({ default: m.GlobeView })));
 
 // Two-column app shell. Left: the world-time dial or the auto-rotating globe
 // (toggle at the top). Right: the time converter. All of them read one shared
@@ -12,6 +18,9 @@ import { useLeftView, ViewToggle } from "./ViewToggle.tsx";
 export function WorldTime() {
   const conv = useConverter();
   const [view, setView] = useLeftView();
+  useEffect(() => {
+    void loadGlobe();
+  }, []);
 
   return (
     <div className="min-h-screen text-fg">
@@ -24,7 +33,9 @@ export function WorldTime() {
         <div className={`flex flex-col lg:sticky lg:top-0 lg:h-screen ${view === "globe" ? "h-[40vh]" : ""}`}>
           <div className="relative min-h-0 flex-1">
             {view === "globe" ? (
-              <GlobeView conv={conv} />
+              <Suspense fallback={null}>
+                <GlobeView conv={conv} />
+              </Suspense>
             ) : (
               // Desktop: fit the square dial to whichever of width/height runs out first.
               <div className="flex flex-col items-center justify-center gap-3 px-6 pt-16 lg:h-full lg:[container-type:size]">

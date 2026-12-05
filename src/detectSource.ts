@@ -1,4 +1,4 @@
-import { type City } from "./cities.ts";
+import { isCity, type City } from "./cities.ts";
 import { searchCities } from "./geocode.ts";
 import { CAPITALS } from "./capitals.ts";
 
@@ -53,7 +53,11 @@ export async function detectSource(): Promise<City | null> {
   // 1) Edge city + timezone we can trust directly (coords from geocoder).
   if (geo?.city) {
     const c = await resolve(geo.city);
-    if (c) return geo.timezone ? { ...c, tz: geo.timezone } : c;
+    if (c) {
+      // Prefer the edge's zone, unless the tz database does not know it.
+      const withEdgeTz = geo.timezone ? { ...c, tz: geo.timezone } : c;
+      return isCity(withEdgeTz) ? withEdgeTz : c;
+    }
   }
 
   // 2) No city, but we know the country -> its capital.

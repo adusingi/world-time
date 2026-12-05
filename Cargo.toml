@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/meet-core", "crates/meet-worker"]
+members = ["crates/meet-core", "crates/meet-wasm", "crates/meet-worker"]
 
 [workspace.package]
 edition = "2024"
@@ -16,8 +16,10 @@ missing_docs = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
 
-# Smaller wasm for the Worker (and the browser): -11% gzip on meet-worker.
+# Smaller wasm for the Worker and the browser (crates/meet-wasm). Measured
+# 2026-12-06, gzip of the wasm-bindgen output: "z" vs "s" is 206 vs 211 KB
+# for meet-wasm and 413 vs 431 KB for meet-worker. Neither does heavy work.
 [profile.release]
 lto = true
 codegen-units = 1
-opt-level = "s"
+opt-level = "z"

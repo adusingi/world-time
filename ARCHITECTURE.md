@@ -37,7 +37,8 @@ world-time/
     │
     ├── useConverter.ts        # ★ Core state hook (single source of truth)
     ├── cityColors.ts          # Per-city colour (list + dial); source amber
-    ├── timezone.ts            # DST-correct timezone math (Intl only, no libs)
+    ├── core.ts                # ★ Only importer of the Rust core (src/wasm/, gitignored)
+    ├── timezone.ts            # Intl display formatting (time, weekday, date, abbr)
     │
     ├── WorldDial.tsx          # Left column (default): world-time watch dial
     ├── DialParts.tsx          # Dial drawing parts: city labels, crown, hands
@@ -61,7 +62,7 @@ world-time/
 
 Layers:
 - **Shell/layout:** `index.html`, `main.tsx`, `App.tsx`, `WorldTime.tsx`, `index.css`
-- **State + domain logic:** `useConverter.ts`, `timezone.ts`, `cities.ts`
+- **State + domain logic:** `useConverter.ts`, `core.ts` (→ Rust `crates/meet-core` via `crates/meet-wasm`), `timezone.ts`, `cities.ts`
 - **View components:** `WorldDial.tsx` (+ `DialParts.tsx`, `DialMap.tsx`, `dialModel.ts`, `dialMap.ts`, `referenceCities.ts`, `useDialInput.ts`, `useDialMotion.ts`), `ViewToggle.tsx`, `GlobeView.tsx`, `ConverterPanel.tsx`, `MeetingTimeline.tsx`, `CitySearch.tsx`
 - **External data:** `geocode.ts`, `weather.ts`, `useWeather.ts`, `public/countries-110m.geojson`
 
@@ -85,7 +86,7 @@ graph TD
     MT[MeetingTimeline]
     CS[CitySearch]
     UW[useWeather]
-    TZ[timezone.ts — Intl math]
+    TZ[core.ts — Rust meet-core via WASM]
   end
 
   User --> WT
@@ -122,14 +123,14 @@ This is a single frontend app — no microservices or workers. Its internal modu
 |---|---|---|
 | **App shell** | Mounts React, renders the two-column layout (globe left, converter right; stacks on mobile) | `main.tsx` → `App.tsx` → `WorldTime.tsx` |
 | **State core** | `useConverter` hook: source city, target cities, date/time, 12/24h, live-tick, derived `rows[]`. Single source of truth shared by both columns. | `useConverter.ts` |
-| **Timezone engine** | Wall-clock↔instant conversion, DST-correct, using only the `Intl` API (zero deps). Offset-probe trick for "wall time in zone X → absolute instant". | `timezone.ts` |
+| **Domain core (Rust → WASM)** | Wall-clock→instant (jiff, bundled tzdb, RFC 5545 "compatible" DST rule: a gap moves forward, a fold takes the first time), the "+N" hour badge, the best-overlap search, share-link `m` encode/parse, and city validation (`isCity`). `crates/meet-wasm` wraps `crates/meet-core` with wasm-bindgen; `scripts/build-wasm.mjs` (`pnpm wasm`) writes `src/wasm/`. `src/core.ts` is the only importer: it converts `Date` ↔ epoch ms, and TS types for every boundary value come from the Rust side (`meet_wasm.d.ts`). `main.tsx` awaits `initCore()` before the first render; a Vite plugin preloads the `.wasm` from `index.html`. Display formatting (time, weekday, date, zone abbreviation) stays on `Intl` in `timezone.ts`. | `core.ts`, `timezone.ts`, `crates/meet-wasm`, `crates/meet-core` |
 | **World-time dial** | Default left-column view: a "world timer" watch face. The face is a north-polar azimuthal map (UN-emblem view, cut at 60°S, land from `countries-110m.geojson`) turned so the source longitude points up, with a night shadow computed from the sun's position at the shown time. Source city at 12 o'clock; other cities 15° per hour of offset, east **counter-clockwise** (as seen from above the pole), so each city's marker sits on its own ray on the map. A 24 h ring (night / day / 09–17 working arc; numbers run counter-clockwise) turns clockwise through the day, together with the map's night shadow. The outer ring also shows reference cities, one per UTC hour slot (`referenceCities.ts`, priority order handles DST collisions); a user's city hides any reference within 11°, and references whose label would collide are dropped. The crown is the mode switch: in = live, and the dial only shows the time (trying to set it nudges the crown as a hint); out = planning (seconds hand stops), then drag the ring, drag the crown up/down (it visibly turns), wheel or ← →, all in 15-min steps. Phones (< 420 px dial) get larger, name-only labels; the page scrolls over the dial while live. | `WorldDial.tsx`, `DialParts.tsx`, `DialMap.tsx`, `dialModel.ts`, `dialMap.ts`, `referenceCities.ts`, `useDialInput.ts`, `useDialMotion.ts` |
-| **Globe** | Alternative left-column view (Dial ⇄ Globe toggle). Auto-rotating dark 3D globe with glowing great-circle arcs from source → each target, city dots/labels, atmosphere. | `GlobeView.tsx` |
+| **Globe** | Alternative left-column view (Dial ⇄ Globe toggle). Auto-rotating dark 3D globe with glowing great-circle arcs from source → each target, city dots/labels, atmosphere. A lazy chunk: fetched right after the first paint. | `GlobeView.tsx` |
 | **Converter panel** | "Right now in <city>" label (or "Planned in <city> · Back to now"); hero source time (editable); the hero city and date are the source/date controls (click to change); live weather; 24h/12h + "Share plan"; a "best overlap" card; the planner timeline with "+ Add city" under the rows. | `ConverterPanel.tsx` |
 | **City colours** | One colour per city, shared by the planner list (name) and the dial (name, local time, triangle marker, reading line, map dot). Source = amber (`--city-source`); targets take `--city-1…10` in list order (`Row.color`, set in `useConverter`). Light themes override the palette with deeper tones. The dial marks another-day times with an amber `+1`/`−1`. The globe keeps a hex amber (`SOURCE_HEX`; WebGL can't read CSS vars). | `cityColors.ts`, `index.css` |
 | **Planner timeline** | Per-city 24h track with working-hour bands projected onto the source-day axis, orange "now" line, dashed "planned" line, click-to-set, off-day date labels. | `MeetingTimeline.tsx` |
 | **City search** | Bundled cities (instant/offline) merged with live Open-Meteo geocoding for any city worldwide; dedupe by coordinate. | `CitySearch.tsx`, `geocode.ts`, `cities.ts` |
-| **Share links** | "Share plan" copies a short link (`/s/<id>`, ~35 chars). `src/shareLink.ts` builds the `m` value (every city's name, country, tz, coordinates); `POST /api/share` stores it in KV under a content-hash id (same cities → same link; never expires); `GET /s/<id>` 302-redirects to `/?m=<value>`, which `parseSharedCities` opens. If the API is unreachable, the long `?m=` link is copied instead. `src/clipboard.ts` keeps the copy inside the click (Safari). | `shareLink.ts`, `clipboard.ts`, `functions/api/share.js`, `functions/s/[id].js`, `functions/_lib/shortLinks.js` |
+| **Share links** | "Share plan" copies a short link (`/s/<id>`, ~35 chars). `src/shareLink.ts` builds the `m` value (every city's name, country, tz, coordinates; the wire format is written and read by Rust `meet_core::encode_share_value` / `parse_share_query`, which skip malformed or unknown-zone cities); `POST /api/share` stores it in KV under a content-hash id (same cities → same link; never expires); `GET /s/<id>` 302-redirects to `/?m=<value>`, which `parseSharedCities` opens. If the API is unreachable, the long `?m=` link is copied instead. `src/clipboard.ts` keeps the copy inside the click (Safari). | `shareLink.ts`, `clipboard.ts`, `functions/api/share.js`, `functions/s/[id].js`, `functions/_lib/shortLinks.js` |
 | **Weather** | One batched forecast call for all visible cities, WMO-code decoding, 30-min module cache. | `useWeather.ts`, `weather.ts` |
 
 **Technologies:** React 19, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 4
@@ -147,7 +148,7 @@ client-side:
 
 | Store | Technology | Purpose / contents |
 |---|---|---|
-| **`localStorage["world-time:v2"]`** | Browser localStorage (JSON) | Durable preferences: `{ source: City, targets: City[], hour12: boolean }`. Full `City` objects are stored so searched cities survive reloads. Date/time intentionally reset each visit (per-task). Corrupt/missing data falls back to defaults; validated via `isCity()`. |
+| **`localStorage["world-time:v2"]`** | Browser localStorage (JSON) | Durable preferences: `{ source: City, targets: City[], hour12: boolean }`. Full `City` objects are stored so searched cities survive reloads. Date/time intentionally reset each visit (per-task). Corrupt/missing data falls back to defaults; validated via `isCity()` (Rust: right shape, a name, finite coordinates, a known IANA zone). |
 | **`localStorage["world-time:view"]`** | Browser localStorage (string) | Left-column view: `"dial"` (default) or `"globe"`. Anything else falls back to the dial. |
 | **`localStorage["world-time:theme"]`** | Browser localStorage (string) | Active theme id (applied before paint in `index.html`). |
 | **KV `SHARE_LINKS`** | Cloudflare Workers KV (binding in `wrangler.jsonc`) | Short share links: key = 7-char base62 id (SHA-256 of the value; grows on a collision), value = the meeting link's `m` string (≤ 4 KB, validated). No TTL. Only first-party server-side store. |
@@ -182,7 +183,10 @@ degradation (failures resolve to null → badges simply hide).
 - **Provider:** Cloudflare Pages (static hosting + global CDN). Project name in
   config: `meeting-mobayilo` (`wrangler.jsonc`).
 - **Build output:** `dist/` (`pages_build_output_dir: "dist"`); compatibility date `2026-06-16`.
-- **Build:** `npm run build` → `tsc -b` (type-check) then `vite build`.
+- **Build:** `pnpm build` → `pnpm wasm` (Rust → `src/wasm/`, needs Rust + the
+  `wasm32-unknown-unknown` target + `wasm-bindgen-cli` at the `Cargo.lock` version)
+  → `tsc -b` (type-check) → `vite build`. The Pages Git-integration image has no
+  Rust, so ticket 05 moves the build to CI before this reaches `main`.
 - **Deploy:** Cloudflare Pages **Git integration** — Cloudflare builds every push
   to GitHub: `main` → production (https://meeting.mobayilo.com), other branches →
   preview (`<id>.meeting-mobayilo.pages.dev`). `npm run deploy` (`wrangler pages
@@ -196,9 +200,10 @@ degradation (failures resolve to null → badges simply hide).
   no `lint` or `test` script.
 - **Monitoring/logging:** none configured (relies on Cloudflare Pages defaults).
 
-> **Note:** Three.js makes the JS bundle large (~590 KB gzipped), tripping Vite's
-> 500 KB chunk-size warning. Expected for the globe; a candidate for code-splitting
-> (see §9).
+> **Bundle (2026-12-06):** main JS ~84 KB gzip; the WASM core ~208 KB gzip
+> (~165 KB brotli, about 50 KB of it the tz database), preloaded in parallel; the
+> globe chunk (Three.js) ~523 KB gzip, loaded after the first paint
+> (`React.lazy` in `WorldTime.tsx`). It still trips Vite's 500 KB chunk warning.
 
 ---
 
@@ -225,24 +230,30 @@ degradation (failures resolve to null → badges simply hide).
 
 ## 8. DEVELOPMENT & TESTING
 
-**Prerequisites:** Node.js (ES2022-capable) and npm. Install with the lockfile:
+**Prerequisites:** Node.js (ES2022-capable), pnpm, and Rust with
+`rustup target add wasm32-unknown-unknown` and
+`cargo install wasm-bindgen-cli --version <Cargo.lock's wasm-bindgen> --locked`
+(see README). Install with the lockfile:
 
 ```bash
-npm ci          # or: npm install
+pnpm install
 ```
 
 **Run locally:**
 
 ```bash
-npm run dev      # Vite dev server (default http://localhost:5173)
-npm run build    # tsc -b && vite build  → dist/
-npm run preview  # serve the production build locally
+pnpm dev         # pnpm wasm, then the Vite dev server (http://localhost:5173)
+pnpm build       # pnpm wasm && tsc -b && vite build  → dist/
+pnpm preview     # serve the production build locally
 # deploy = git push (main → production); see docs/RUNBOOK.md
 ```
 
-**Testing:** no test framework or tests are present. Verification during
-development has been done by building (TS strict) and driving the running app in a
-headless browser (manual/agent-driven), not an automated suite.
+**Testing:** the domain logic is tested in Rust (`cargo test`: unit tests, golden
+fixtures from the old TS code in `fixtures/`, property tests; `meet-wasm` checks
+that its TS types match the Rust structs). Gate: `cargo fmt --check`,
+`cargo clippy --all-targets -- -D warnings`, `cargo test`, `pnpm build`. The React
+UI has no automated tests; it is verified by driving the built app in a headless
+browser (manual/agent-driven).
 
 **Code quality:**
 - **TypeScript strict mode** is the primary guard: `strict`, `noUnusedLocals`,
@@ -257,9 +268,6 @@ headless browser (manual/agent-driven), not an automated suite.
 
 ## 9. FUTURE CONSIDERATIONS
 
-- **Bundle size:** Three.js / `react-globe.gl` dominates (~590 KB gzipped). Candidate
-  for `React.lazy` + Suspense code-splitting so the converter paints before the globe
-  streams in.
 - **Theming:** globe arcs are teal (`#34e6d4`) to match the design reference, while
   the app accent is emerald — a possible unification.
 - **No automated tests / CI:** adding a minimal test (timezone math is the highest-
@@ -286,7 +294,7 @@ headless browser (manual/agent-driven), not an automated suite.
 | **IANA tz** | Timezone identifier like `Asia/Tokyo` / `Africa/Dakar`; DST handled automatically by `Intl`. |
 | **Diff** | Whole-hour offset of a city from the source at the selected instant (e.g. Paris `-7h`). |
 | **WMO code** | Numeric weather code from Open-Meteo (World Meteorological Organization) mapped to an icon + label (e.g. `2` → ⛅ partly cloudy). |
-| **Best overlap** | The source hour at which the most cities fall within working hours (09:00–17:00 local). |
+| **Best overlap** | The one-hour slot of the source city's day (on the local hour) when the most cities are within working hours (09:00–17:00 local). Computed in Rust (`meet_core::best_overlap`); the label is formatted from the slot's start instant. |
 | **Now / Planned line** | Timeline overlays: orange = real current time; dashed emerald = a pinned/selected time. |
 | **Live** | Mode where the source time follows the real clock and ticks; any manual edit pins it ("Now" resumes). |
 | **Great-circle arc** | The glowing curved path drawn on the globe from source to each target. |
@@ -299,4 +307,4 @@ headless browser (manual/agent-driven), not an automated suite.
 - **Project name:** world-time (Cloudflare Pages project: `meeting-mobayilo`)
 - **Repository:** https://github.com/adusingi/world-time.git
 - **Primary contact:** adusingi · aimabled@gmail.com (git author)
-- **Date of last update:** 2026-12-05
+- **Date of last update:** 2026-12-06
