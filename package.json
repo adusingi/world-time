@@ -10,6 +10,7 @@
   "scripts": {
     "wasm": "node scripts/build-wasm.mjs",
     "dev": "pnpm wasm && vite",
+    "dev:full": "node scripts/dev-full.mjs",
     "build": "pnpm wasm && tsc -b && vite build",
     "preview": "vite preview",
     "deploy": "pnpm build && wrangler deploy",

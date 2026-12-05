@@ -2,6 +2,7 @@ import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
+import { workerProxy } from "./scripts/worker-proxy.ts";
 
 // The app waits for the Rust core (src/wasm/*.wasm) before its first render.
 // Without a hint the browser would fetch the .wasm only after it has run the
@@ -64,5 +65,10 @@ export default defineConfig({
   // subdomain each run). The leading dot matches the domain and any subdomain.
   server: {
     allowedHosts: [".trycloudflare.com"],
+    // The Worker's paths (run_worker_first in wrangler.jsonc: /api/*, /s/*,
+    // /geo, /mcp, ...) go to `wrangler dev` on :8787 (WORKER_URL overrides).
+    // Without a running Worker the app falls back as before. See
+    // scripts/worker-proxy.ts and `pnpm dev:full`.
+    proxy: workerProxy(fileURLToPath(new URL("./wrangler.jsonc", import.meta.url))),
   },
 });
