@@ -17,7 +17,7 @@ async function fetchGeo(): Promise<Geo | null> {
     if (!res.ok) return null;
     return (await res.json()) as Geo;
   } catch {
-    return null; // e.g. local `vite dev` has no Worker
+    return null; // e.g. `pnpm dev` without a running Worker
   }
 }
 

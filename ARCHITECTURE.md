@@ -28,7 +28,7 @@ world-time/
 ├── wrangler.jsonc             # The Cloudflare Worker (crates/meet-worker)
 ├── .github/                   # CI (ci.yml), deploy (deploy.yml), setup action
 ├── crates/                    # meet-core (domain), meet-wasm (browser), meet-worker
-├── scripts/                   # build-wasm.mjs (pnpm wasm), agent-smoke/ (MCP, UTCP)
+├── scripts/                   # build-wasm, dev-full + worker-proxy (local dev), agent-smoke/
 ├── fixtures/                  # Golden JSON from the old TS code (meet-core tests)
 ├── README.md                  # Overview, getting started, agent endpoints
 ├── NOTES.md, docs/            # Design log; PRD, PLANNING, RUNBOOK, TASKS, rust-agent/
@@ -240,8 +240,8 @@ degradation (failures resolve to null → badges simply hide).
 Prerequisites, commands and the cutover live in `README.md` (getting started)
 and `docs/RUNBOOK.md` (local dev, CI, deploy). In short: Node ≥ 20 + pnpm, Rust
 with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli` at the `Cargo.lock`
-version and `worker-build` 0.9; `pnpm dev` for the UI, `pnpm build` +
-`pnpm exec wrangler dev` for the whole site on :8787.
+version and `worker-build` 0.9. `pnpm dev:full`: `wrangler dev` + Vite (open
+:5173; Vite proxies the `run_worker_first` paths, `scripts/worker-proxy.ts`). `pnpm dev`: UI alone.
 
 **Testing:** the domain logic is tested in Rust (`cargo test`: unit tests, golden
 fixtures from the old TS code in `fixtures/`, property tests; `meet-wasm` checks
