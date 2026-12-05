@@ -61,6 +61,9 @@ impl Tool for ConvertTime {
             build: from_query,
         },
     };
+    const TAGS: &'static [&'static str] = &["time zones", "conversion", "dst"];
+    const EXAMPLE: &'static str = r#"{"from_tz": "Asia/Tokyo",
+      "to_tzs": ["Europe/Paris", "America/New_York"], "local_time": "2026-12-07T15:00"}"#;
     type Input = ConvertTimeRequest;
     type Output = ConvertTimeResponse;
 

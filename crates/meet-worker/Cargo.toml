@@ -15,6 +15,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 meet-core = { path = "../meet-core" }
 async-trait = "0.1"
+base64 = "0.22"
 schemars = { version = "1", default-features = false, features = ["derive", "std"] }
 serde = { version = "1", features = ["derive"] }
 # float_roundtrip: City coordinates must parse to the exact f64 the browser

@@ -12,7 +12,7 @@
 
 mod def;
 
-pub use def::{QueryParam, Rest, RestInput, Tool, ToolDef, ToolFuture};
+pub use def::{Effects, QueryParam, Rest, RestInput, Tool, ToolDef, ToolFuture, schema_settings};
 
 use crate::tools::{ConvertTime, CreateShareLink, FindMeetingTimes, GetCurrentTime, SearchCities};
 
@@ -60,6 +60,30 @@ mod tests {
     }
 
     #[test]
+    fn examples_are_valid_inputs() {
+        let host = crate::host::memory::MemoryHost::default();
+        for t in &TOOLS {
+            let input = t.example_input();
+            assert!(input.is_object(), "{} example is not JSON", t.name);
+            // Valid input: the call succeeds or fails for a non-input reason
+            // (search_cities has no upstream in tests).
+            if let Err(e) = pollster::block_on(t.call(&host, input.clone())) {
+                assert!(e.status >= 500, "{}: {e:?}", t.name);
+            }
+            // A GET binding maps its query parameter examples to the same input.
+            if let RestInput::Query { params, build } = t.rest.input {
+                let query: String = url::form_urlencoded::Serializer::new(String::new())
+                    .extend_pairs(params.iter().map(|p| (p.name, p.example)))
+                    .finish();
+                let url = format!("https://x.example{}?{query}", t.rest.path);
+                let req = crate::http::Request::new(crate::http::Method::Get, url.parse().unwrap());
+                assert_eq!(build(&req).ok(), Some(input), "{}", t.name);
+            }
+            assert!(!t.tags.is_empty(), "{}", t.name);
+        }
+    }
+
+    #[test]
     fn schemas_are_self_contained_objects() {
         for t in &TOOLS {
             let input = serde_json::to_value(t.input_schema()).unwrap_or_default();
@@ -74,6 +98,9 @@ mod tests {
             let text = serde_json::to_string(&input).unwrap_or_default()
                 + &serde_json::to_string(&output).unwrap_or_default();
             assert!(!text.contains("\"$ref\":\"#/components"), "{}", t.name);
+            // Optional fields are absent, never null: one `type` each.
+            assert!(!text.contains("\"null\""), "{}", t.name);
+            assert!(!text.contains("int32\"") && !text.contains("\"double\""));
         }
     }
 }

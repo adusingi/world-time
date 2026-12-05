@@ -18,7 +18,7 @@ use super::required_param;
 use crate::error::ApiError;
 use crate::host::{Host, HostError};
 use crate::http::{Method, Request};
-use crate::registry::{QueryParam, Rest, RestInput, Tool};
+use crate::registry::{Effects, QueryParam, Rest, RestInput, Tool};
 
 const ENDPOINT: &str = "https://geocoding-api.open-meteo.com/v1/search";
 const CACHE_SECONDS: u32 = 24 * 60 * 60;
@@ -183,6 +183,9 @@ impl Tool for SearchCities {
             build: from_query,
         },
     };
+    const EFFECTS: Effects = Effects::LOOKUP;
+    const TAGS: &'static [&'static str] = &["cities", "geocoding", "time zones"];
+    const EXAMPLE: &'static str = r#"{"query": "Kigali", "count": 5}"#;
     type Input = SearchCitiesRequest;
     type Output = SearchCitiesResponse;
 
@@ -245,14 +248,12 @@ mod tests {
                     "lat": 48.8534, "lng": 2.3488, "region": "Île-de-France", "country_code": "FR",
                     "population": 2_138_551 })
         );
-        assert_eq!(cities[1]["country"], "US");
-        assert_eq!(cities[1]["tz"], "America/Chicago");
         assert_eq!(
-            host.fetched.borrow().as_slice(),
-            [
-                "https://geocoding-api.open-meteo.com/v1/search?name=Paris&count=8&language=en&format=json"
-            ]
+            (&cities[1]["country"], &cities[1]["tz"]),
+            (&json!("US"), &json!("America/Chicago"))
         );
+        let want = "https://geocoding-api.open-meteo.com/v1/search?name=Paris&count=8&language=en&format=json";
+        assert_eq!(host.fetched.borrow().as_slice(), [want]);
     }
 
     #[test]

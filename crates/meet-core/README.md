@@ -74,6 +74,49 @@ Limits: 1 to 100 participants, at most 1000 busy intervals each, a window of
 at most 31 days, a duration of 1 to 1440 minutes, a step of 5 to 1440 minutes,
 and 1 to 100 results.
 
+### Work budget (CPU limit)
+
+The Workers Free plan allows 10 ms of CPU per request. The field limits alone
+allow a search far above that: 100 participants over 31 days at 5-minute steps
+is 891,700 candidate × participant scores, about 12 ms natively and 21 ms in
+the Worker. So `find_meeting_times` estimates the cost first
+(`search_work`) and rejects a valid request above `MAX_SEARCH_WORK` =
+**100,000 work units** with `Error::RequestTooLarge` (code
+`request_too_large`). Its message names the size and gives numbers that fit,
+for example: "it scores 8635 candidate start times for 12 participants. Make
+it smaller: … With step_minutes 5, the window can be at most 682 hours. For
+this window, step_minutes 10 or more fits."
+
+```
+work = candidates × Σ(1 + bit_length(busy_p) / 5)   scoring (binary search per busy list)
+     + 15 × min(max_results, candidates) × participants   describing + serializing slots
+     + 10 × total busy intervals                    parsing and merging
+```
+
+One unit is about 13 ns natively and 20 to 30 ns in the Worker. What fits:
+any search for up to 11 people over 31 days at 5-minute steps; 100 people
+over 7 days at 15-minute steps; 4 people with 900 busy intervals each over
+31 days. The weights come from these measurements (2026-12-06, Apple M-series;
+native = `cargo run -p meet-core --release --example search_cost`; Worker =
+`wrangler dev` 4.171 / workerd, warm, best of 7, minus the ~2 ms that a tiny
+request takes end to end):
+
+| Request | Work | Native | Worker REST, z / 3 | Worker MCP, z / 3 |
+|---|---:|---:|---:|---:|
+| 3 people, 31 days, 5 min | 27,201 | 0.6 ms | 1.2 / 0.7 ms | 0.9 / 0.5 ms |
+| 11 people, 31 days, 5 min | 99,737 | 1.2 ms | 2.7 / 1.7 ms | 2.5 / 1.3 ms |
+| 100 people, 7 days, 15 min | 81,900 | 0.6 ms | 2.2 / 1.2 ms | 2.2 / 1.3 ms |
+| 4 people × 900 busy, 31 days, 15 min (238 KB body) | 72,276 | 0.3 ms | 2.8 / 1.1 ms | 3.0 / 1.3 ms |
+| 100 people, 2 days, 60 min, 55 results (4,800 local times) | 76,800 | 0.5 ms | 3.4 / 2.0 ms | 5.2 / 3.2 ms |
+| 100 people, 31 days, 5 min, 100 results | 1,041,700 | rejected | 0 (400) | 0 (isError) |
+
+"z" and "3" are the Worker's `opt-level`; the Worker uses 3 (root
+`Cargo.toml`), which is about 40 % faster. The worst accepted request costs
+about 3 ms in the Worker on this machine; slower server CPUs leave room up to
+the 10 ms limit. The Worker also caps request bodies at 256 KiB, since
+parsing JSON costs about 6 ms per MiB. Re-measure and adjust the weights if
+the search changes.
+
 The UI's "best overlap" is `best_overlap_request`. It covers the source city's
 local day (midnight to midnight), with 60-minute slots, a 60-minute step,
 09:00 to 17:00 for everyone, and one result.

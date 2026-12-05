@@ -4,6 +4,7 @@ use std::cmp::Reverse;
 
 use jiff::{SignedDuration, Timestamp};
 
+use super::budget;
 use super::schedule::Schedule;
 use super::types::{
     FindMeetingTimesRequest, FindMeetingTimesResponse, MeetingSlot, ParticipantTime, WorkTime,
@@ -44,11 +45,14 @@ const MINUTES_PER_DAY: u32 = 24 * 60;
 ///
 /// # Errors
 /// [`Error::InvalidRequest`] for out-of-range fields, [`Error::UnknownTimeZone`]
-/// for an unknown zone, [`Error::OutOfRange`] for dates jiff cannot represent.
+/// for an unknown zone, [`Error::OutOfRange`] for dates jiff cannot represent,
+/// [`Error::RequestTooLarge`] when the search would cost more than
+/// [`MAX_SEARCH_WORK`](super::MAX_SEARCH_WORK) (see [`search_work`](super::search_work)).
 pub fn find_meeting_times(
     req: &FindMeetingTimesRequest,
 ) -> Result<FindMeetingTimesResponse, Error> {
     validate(req)?;
+    budget::check(req)?;
     let schedules = req
         .participants
         .iter()

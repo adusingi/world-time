@@ -17,14 +17,22 @@
     "not_found_handling": "single-page-application",
     // Only these paths reach the Worker before the assets. Everything else is
     // served from dist/ (SPA fallback for client-side routes).
-    "run_worker_first": ["/api/*", "/geo", "/s/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/geo",
+      "/s/*",
+      "/mcp",
+      "/utcp",
+      "/llms.txt",
+      "/.well-known/agent-card.json"
+    ]
   },
   // Short share links: the SAME namespace as the Pages project, so old links
   // keep working (map decision D6).
   "kv_namespaces": [
     { "binding": "SHARE_LINKS", "id": "9da2c1cb31b74ba691c888f1da292e2d" }
   ],
-  // Rate limit for /api/v1, per client IP and Cloudflare location.
+  // Rate limit for /api/v1 and /mcp, per client IP and Cloudflare location.
   // namespace_id is a placeholder: the owner picks an account-unique integer
   // before the first deploy (ticket 05).
   "ratelimits": [

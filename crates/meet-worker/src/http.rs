@@ -7,8 +7,10 @@
 use serde::Serialize;
 use url::Url;
 
-/// Largest request body the Worker reads (1 MiB).
-pub const MAX_BODY_BYTES: usize = 1024 * 1024;
+/// Largest request body the API and MCP routes accept (256 KiB). Parsing
+/// JSON costs CPU (about 6 ms per MiB in a Worker), and the Free plan allows
+/// 10 ms per request; the largest real request is far smaller.
+pub const MAX_BODY_BYTES: usize = 256 * 1024;
 
 /// The HTTP methods the Worker routes on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +77,8 @@ pub struct Request {
     pub client_ip: Option<String>,
     /// Edge geolocation; `None` outside Cloudflare.
     pub geo: Option<Geo>,
+    /// Request headers, names in lower case.
+    pub headers: Vec<(String, String)>,
 }
 
 impl Request {
@@ -87,7 +91,25 @@ impl Request {
             body: Vec::new(),
             client_ip: None,
             geo: None,
+            headers: Vec::new(),
         }
+    }
+
+    /// The value of header `name` (any case).
+    #[must_use]
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// Add a header (tests).
+    #[must_use]
+    pub fn with_header(mut self, name: &str, value: &str) -> Self {
+        self.headers
+            .push((name.to_ascii_lowercase(), value.to_owned()));
+        self
     }
 
     /// The first value of query parameter `name`.

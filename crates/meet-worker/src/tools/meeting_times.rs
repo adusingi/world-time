@@ -25,6 +25,13 @@ impl Tool for FindMeetingTimes {
         path: "/api/v1/meeting-times",
         input: RestInput::JsonBody,
     };
+    const TAGS: &'static [&'static str] = &["meeting", "scheduling", "time zones", "availability"];
+    const EXAMPLE: &'static str = r#"{"participants": [
+        {"name": "Aiko", "tz": "Asia/Tokyo"},
+        {"name": "Paul", "tz": "Europe/Paris"},
+        {"name": "Nina", "tz": "America/New_York", "work_start": "08:00", "work_end": "18:00"}],
+      "window": {"start": "2026-12-07T00:00:00Z", "end": "2026-12-12T00:00:00Z"},
+      "duration_minutes": 30, "max_results": 3}"#;
     type Input = FindMeetingTimesRequest;
     type Output = FindMeetingTimesResponse;
 

@@ -1,19 +1,26 @@
 //! Top-level routing: Worker routes first, everything else to static assets.
 //!
-//! The wrangler config sends only `/api/*`, `/geo` and `/s/*` to the Worker
-//! before assets (`run_worker_first`); other paths reach it only when no
+//! The wrangler config sends only `/api/*`, `/geo`, `/s/*`, `/mcp`, `/utcp`,
+//! `/llms.txt` and `/.well-known/agent-card.json` to the Worker before
+//! assets (`run_worker_first`); other paths reach it only when no
 //! asset matches, and then go back to the assets for the SPA fallback.
 
-use crate::api;
 use crate::host::Host;
 use crate::http::{Method, Reply, Request, Response};
 use crate::legacy;
+use crate::{agents, api, mcp};
 
 /// Decide what to do with `req`.
 pub async fn handle(host: &dyn Host, req: &Request) -> Reply {
     let path = req.url.path();
     if path == api::PREFIX || path.starts_with("/api/v1/") {
         return Reply::Respond(api::handle(host, req).await);
+    }
+    if path == agents::MCP_PATH {
+        return Reply::Respond(mcp::handle(host, req).await);
+    }
+    if let Some(res) = agents::document(host, req) {
+        return Reply::Respond(res);
     }
     let res = match path {
         "/geo" => only(req, Method::Get).unwrap_or_else(|| legacy::geo(req)),
@@ -72,6 +79,11 @@ mod tests {
             status(&reply(Method::Get, "/api/v1/time?tz=UTC")),
             Some(200)
         );
+        assert_eq!(status(&reply(Method::Get, "/mcp")), Some(405));
+        assert_eq!(status(&reply(Method::Post, "/mcp")), Some(400));
+        for doc in ["/utcp", "/llms.txt", "/.well-known/agent-card.json"] {
+            assert_eq!(status(&reply(Method::Get, doc)), Some(200), "{doc}");
+        }
         for asset in [
             "/",
             "/index.html",
@@ -80,6 +92,8 @@ mod tests {
             "/geo/",
             "/api/other",
             "/planner/deep/link",
+            "/mcp/",
+            "/.well-known/other",
         ] {
             assert_eq!(reply(Method::Get, asset), Reply::Assets, "{asset}");
         }

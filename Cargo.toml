@@ -16,10 +16,19 @@ missing_docs = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
 
-# Smaller wasm for the Worker and the browser (crates/meet-wasm). Measured
-# 2026-12-06, gzip of the wasm-bindgen output: "z" vs "s" is 206 vs 211 KB
-# for meet-wasm and 413 vs 431 KB for meet-worker. Neither does heavy work.
+# Two release builds (measured 2026-12-06, see crates/meet-core/README.md):
+# - `release` (the Worker, via worker-build --release): opt-level 3. It is
+#   about 40 % faster than "z" on the largest find_meeting_times requests,
+#   and CPU time is what the Workers Free plan limits (10 ms per request).
+#   Size does not matter there (532 KB gzip of a 64 MiB limit).
+# - `wasm-size` (the browser, scripts/build-wasm.mjs): opt-level "z" for every
+#   crate, meet-core and jiff included: 207 KB gzip. A per-package override
+#   cannot do this, because meet-core and jiff are shared with the Worker.
 [profile.release]
 lto = true
 codegen-units = 1
+opt-level = 3
+
+[profile.wasm-size]
+inherits = "release"
 opt-level = "z"
