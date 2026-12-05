@@ -1,6 +1,7 @@
 //! Short share links (`/s/<id>`): the id is derived from the `m` value.
 //!
-//! Byte-identical to `functions/_lib/shortLinks.js`: SHA-256 of the value's
+//! Byte-identical to the old Pages Function `functions/_lib/shortLinks.js`
+//! (deleted in ticket 05; `git show 0d60289:functions/_lib/shortLinks.js`): SHA-256 of the value's
 //! UTF-8 bytes, read as a big-endian integer, written in base62 least
 //! significant digit first. A fresh id is the first 7 characters; when that id
 //! already holds a different value, the store tries 8, 9, … up to 16.

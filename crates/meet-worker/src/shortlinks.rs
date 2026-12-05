@@ -1,4 +1,5 @@
-//! Short-link storage: the port of `functions/_lib/shortLinks.js`.
+//! Short-link storage: the port of the old Pages Function
+//! `functions/_lib/shortLinks.js` (deleted; `git show 0d60289:functions/_lib/shortLinks.js`).
 //!
 //! The `SHARE_LINKS` KV namespace maps an id to a meeting link's `m` value.
 //! Ids come from the value (see [`meet_core::short_link_ids`]), so the same
@@ -61,8 +62,10 @@ mod tests {
     use crate::host::memory::MemoryHost;
     use pollster::block_on;
 
-    // Printed by the old JS `saveLink` (functions/_lib/shortLinks.js) on an
-    // empty KV: `node crates/meet-worker/scripts/js-ids.mjs`.
+    // Printed by the old JS `saveLink` on an empty KV. That Pages Function
+    // was deleted in ticket 05; read it with
+    // `git show 0d60289:functions/_lib/shortLinks.js`. These ids pin old
+    // links already shared in the wild (map decision D6): never change them.
     const TOKYO: &str = "Tokyo_Japan_Asia%2FTokyo_35.6895_139.6917";
     const JS_IDS: &[(&str, &str)] = &[
         (TOKYO, "gSABXdW"),

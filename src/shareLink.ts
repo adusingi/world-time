@@ -19,9 +19,10 @@ function buildShareUrl(cities: City[]): string {
 }
 
 // Short link (e.g. https://meeting.mobayilo.com/s/k3Fz9aQ): the server stores
-// the `m` value and /s/<id> redirects to the full link (functions/api/share.js).
-// It falls back to the full link when the server can't be reached — for
-// example under `vite dev`, which doesn't run Pages Functions — so sharing
+// the `m` value and /s/<id> redirects to the full link (the Rust Worker,
+// crates/meet-worker/src/legacy.rs). It falls back to the full link when the
+// server can't be reached — for example under `vite dev`, which doesn't run
+// the Worker — so sharing
 // never fails.
 export async function buildShortShareUrl(cities: City[]): Promise<string> {
   try {
