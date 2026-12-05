@@ -3,5 +3,11 @@
   "name": "meeting-mobayilo",
   "compatibility_date": "2026-06-16",
   // Static Vite build output — this makes it a Cloudflare Pages project.
-  "pages_build_output_dir": "dist"
+  "pages_build_output_dir": "dist",
+  // Short share links: id -> meeting-link `m` value (see functions/api/share.js).
+  // Production and preview deployments share this namespace; ids are content
+  // hashes, so a preview can never overwrite a production link.
+  "kv_namespaces": [
+    { "binding": "SHARE_LINKS", "id": "9da2c1cb31b74ba691c888f1da292e2d" }
+  ]
 }

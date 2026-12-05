@@ -29,12 +29,39 @@ function encodeCity(c: City): string {
   return [enc(c.city), enc(c.country), enc(c.tz), c.lat, c.lng].join(FIELD_SEP);
 }
 
-// Build the full shareable URL for the given cities (source first), based on the
-// current page's origin + path.
-export function buildShareUrl(cities: City[]): string {
-  const value = cities.map(encodeCity).join(CITY_SEP);
+// The `m` value for the given cities (source first).
+function encodeShareValue(cities: City[]): string {
+  return cities.map(encodeCity).join(CITY_SEP);
+}
+
+// Build the full, self-contained URL for the given cities (source first),
+// based on the current page's origin + path.
+function buildShareUrl(cities: City[]): string {
   const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}?${PARAM}=${value}`;
+  return `${base}?${PARAM}=${encodeShareValue(cities)}`;
+}
+
+// Short link (e.g. https://meeting.mobayilo.com/s/k3Fz9aQ): the server stores
+// the `m` value and /s/<id> redirects to the full link (functions/api/share.js).
+// It falls back to the full link when the server can't be reached — for
+// example under `vite dev`, which doesn't run Pages Functions — so sharing
+// never fails.
+export async function buildShortShareUrl(cities: City[]): Promise<string> {
+  try {
+    const res = await fetch("/api/share", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ [PARAM]: encodeShareValue(cities) }),
+    });
+    if (!res.ok) throw new Error(`share: HTTP ${res.status}`);
+    const { path } = (await res.json()) as { path?: unknown };
+    if (typeof path !== "string" || !path.startsWith("/s/")) {
+      throw new Error("share: bad reply");
+    }
+    return `${window.location.origin}${path}`;
+  } catch {
+    return buildShareUrl(cities);
+  }
 }
 
 function decodeCity(token: string): City | null {

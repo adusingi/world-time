@@ -117,6 +117,14 @@ Then run the [health checks](#health-checks).
 - Hosting and project config live in `wrangler.jsonc`.
 - The edge geolocation endpoint is `functions/geo.js` (a Pages Function),
   deployed automatically with the static assets.
+- Short share links (`POST /api/share`, `GET /s/:id`) are Pages Functions too.
+  They store links in the KV namespace `SHARE_LINKS`
+  (id `9da2c1cb31b74ba691c888f1da292e2d`). The binding is declared in
+  `wrangler.jsonc`, so a push applies it; no dashboard step is needed.
+  Production and preview builds share this namespace. Under `pnpm dev` (Vite)
+  the functions do not run, and "Share plan" copies the long `?m=` link. To test
+  short links locally: `pnpm build && pnpm exec wrangler pages dev dist`
+  (local KV in `.wrangler/`).
 
 ### Manual fallback (normally not needed)
 ```bash
@@ -142,6 +150,12 @@ curl -I https://meeting.mobayilo.com
 
 # Edge geolocation function responds
 curl https://meeting.mobayilo.com/geo
+
+# Short links: create one, then resolve it (expect 302 to /?m=...)
+curl -s -X POST https://meeting.mobayilo.com/api/share \
+  -H 'content-type: application/json' \
+  -d '{"m":"Paris_France_Europe%2FParis_48.86_2.35"}'
+curl -sI https://meeting.mobayilo.com/s/<id> | grep -i location
 ```
 
 ---

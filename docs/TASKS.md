@@ -1,6 +1,6 @@
 # TASKS.md — World Time
 *Active development tracker*
-*Last updated: 2026-07-15*
+*Last updated: 2026-12-05*
 *Current sprint: Mobile layout polish*
 
 ---
@@ -23,6 +23,31 @@ STATUS EMOJIS
 📊 Analytics   📐 Schema   🧠 Intelligence / AI   📁 Files / Uploads
 📟 Vendor / Integration   🏗️ Architecture   🧹 Refactor   🔗 Integration
 -->
+
+---
+
+## ✅ Short Share Links — 2026-12-05
+**Objective:** "Share plan" copies a short link (`meeting.mobayilo.com/s/<id>`)
+instead of a ~170-char `?m=` link that grows with every city.
+**Branch:** `feat/short-share-links`
+
+### Done ✅
+- [x] KV namespace `SHARE_LINKS` created; binding in `wrangler.jsonc`
+- [x] `functions/api/share.js` — POST stores the `m` value under a content-hash id
+- [x] `functions/s/[id].js` — GET 302-redirects to `/?m=<value>` (unknown id → `/`)
+- [x] `src/shareLink.ts` — `buildShortShareUrl`, falls back to the long link
+- [x] `src/clipboard.ts` — copy stays inside the click (Safari user-gesture rule)
+- [x] Old `?m=` links keep working (unchanged parser)
+
+**Test checklist**
+- [x] `pnpm build` green
+- [x] `wrangler pages dev`: create, idempotent re-create, resolve, unknown id, bad input
+- [x] Headless Chromium: click "Share plan" → clipboard has `/s/<id>` → opens the same 3 cities
+- [ ] Safari: click "Share plan" and paste (not testable headless here)
+- [ ] Production health check after deploy (see RUNBOOK)
+
+**Deferred / Remaining**
+- Rate limit on `POST /api/share` if abuse shows up (KV free tier: 1,000 writes/day)
 
 ---
 

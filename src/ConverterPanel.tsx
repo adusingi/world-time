@@ -2,7 +2,8 @@ import { useState } from "react";
 import { CitySearch } from "./CitySearch.tsx";
 import { MeetingTimeline } from "./MeetingTimeline.tsx";
 import { cityKey } from "./cities.ts";
-import { buildShareUrl } from "./shareLink.ts";
+import { buildShortShareUrl } from "./shareLink.ts";
+import { copyText } from "./clipboard.ts";
 import { useWeather } from "./useWeather.ts";
 import type { Converter, Row } from "./useConverter.ts";
 
@@ -76,15 +77,15 @@ export function ConverterPanel({ conv }: { conv: Converter }) {
   const sameYear = conv.date.slice(0, 4) === String(new Date().getFullYear());
   const dateLabel = sameYear ? `${source.fmt.weekday}, ${source.fmt.date}` : fmtDate(conv.date);
 
-  // Copy a self-contained meeting link for the current cities (source first).
+  // Copy a short meeting link for the current cities (source first).
   async function share() {
-    const url = buildShareUrl(conv.rows.map((r) => r.city));
+    const url = buildShortShareUrl(conv.rows.map((r) => r.city));
     try {
-      await navigator.clipboard.writeText(url);
+      await copyText(url);
     } catch {
       // Clipboard blocked (e.g. insecure context) — fall back to a prompt so the
       // link is still selectable/copyable by hand.
-      window.prompt("Copy this meeting link:", url);
+      window.prompt("Copy this meeting link:", await url);
       return;
     }
     setCopied(true);
