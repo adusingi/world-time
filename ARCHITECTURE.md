@@ -3,12 +3,13 @@
 > Authoritative reference for the **world-time** codebase. A new engineer should be
 > able to understand the whole system from this document alone.
 
-**TL;DR:** A 100% client-side, zero-backend single-page app. A live world-clock /
-meeting-time planner with a rotating 3D globe. React 19 + TypeScript (strict) +
-Vite 6 + Tailwind 4, deployed as a static site to Cloudflare Pages. No database
-and no server — all dynamic data (city search, weather) is fetched directly from
-the browser against free, keyless, CORS-enabled Open-Meteo APIs; user preferences
-persist in `localStorage`.
+**TL;DR:** A client-side single-page app with a tiny edge backend. A live
+world-clock / meeting-time planner with a world-time dial and a 3D globe. React 19 +
+TypeScript (strict) + Vite 6 + Tailwind 4, deployed as a static site to Cloudflare
+Pages. City search and weather are fetched directly from the browser against free,
+keyless, CORS-enabled Open-Meteo APIs; user preferences persist in `localStorage`.
+The only server code is three small Pages Functions: `/geo` (edge geolocation) and
+the short share links (`/api/share`, `/s/:id`, stored in Workers KV).
 
 ---
 
@@ -126,6 +127,7 @@ This is a single frontend app — no microservices or workers. Its internal modu
 | **Converter panel** | "Right now in <city>" label (or "Planned in <city> · Back to now"); hero source time (editable); the hero city and date are the source/date controls (click to change); live weather; 24h/12h + "Share plan"; a "best overlap" card; the planner timeline with "+ Add city" under the rows. | `ConverterPanel.tsx` |
 | **Planner timeline** | Per-city 24h track with working-hour bands projected onto the source-day axis, orange "now" line, dashed "planned" line, click-to-set, off-day date labels. | `MeetingTimeline.tsx` |
 | **City search** | Bundled cities (instant/offline) merged with live Open-Meteo geocoding for any city worldwide; dedupe by coordinate. | `CitySearch.tsx`, `geocode.ts`, `cities.ts` |
+| **Share links** | "Share plan" copies a short link (`/s/<id>`, ~35 chars). `src/shareLink.ts` builds the `m` value (every city's name, country, tz, coordinates); `POST /api/share` stores it in KV under a content-hash id (same cities → same link; never expires); `GET /s/<id>` 302-redirects to `/?m=<value>`, which `parseSharedCities` opens. If the API is unreachable, the long `?m=` link is copied instead. `src/clipboard.ts` keeps the copy inside the click (Safari). | `shareLink.ts`, `clipboard.ts`, `functions/api/share.js`, `functions/s/[id].js`, `functions/_lib/shortLinks.js` |
 | **Weather** | One batched forecast call for all visible cities, WMO-code decoding, 30-min module cache. | `useWeather.ts`, `weather.ts` |
 
 **Technologies:** React 19, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 4
@@ -138,13 +140,15 @@ server-side rendering, no runtime server.
 
 ## 4. DATA STORES
 
-No databases, caches, or queues. Client-side persistence/state only:
+No databases or queues. One server-side KV store (short links); the rest is
+client-side:
 
 | Store | Technology | Purpose / contents |
 |---|---|---|
 | **`localStorage["world-time:v2"]`** | Browser localStorage (JSON) | Durable preferences: `{ source: City, targets: City[], hour12: boolean }`. Full `City` objects are stored so searched cities survive reloads. Date/time intentionally reset each visit (per-task). Corrupt/missing data falls back to defaults; validated via `isCity()`. |
 | **`localStorage["world-time:view"]`** | Browser localStorage (string) | Left-column view: `"dial"` (default) or `"globe"`. Anything else falls back to the dial. |
 | **`localStorage["world-time:theme"]`** | Browser localStorage (string) | Active theme id (applied before paint in `index.html`). |
+| **KV `SHARE_LINKS`** | Cloudflare Workers KV (binding in `wrangler.jsonc`) | Short share links: key = 7-char base62 id (SHA-256 of the value; grows on a collision), value = the meeting link's `m` string (≤ 4 KB, validated). No TTL. Only first-party server-side store. |
 | **Weather cache** | In-memory `Map` (module scope) in `useWeather.ts` | Per-coordinate weather with 30-min TTL; survives remounts within a session, never persisted. |
 | **`public/countries-110m.geojson`** | Static GeoJSON asset (177 country features) | Faint country landmasses under the globe arcs, and the land of the dial's polar map (projected once per page load in `dialMap.ts`). |
 
@@ -204,12 +208,16 @@ degradation (failures resolve to null → badges simply hide).
   ships in the bundle.
 - **Transport:** all external requests are HTTPS; Cloudflare Pages serves the site
   over TLS.
-- **Data privacy:** the only stored data is the user's chosen cities/preferences in
-  their own browser `localStorage`; nothing is transmitted to a first-party server
-  (there isn't one).
+- **Data privacy:** the user's chosen cities/preferences live in their own browser
+  `localStorage`. The only data sent to a first-party server is the city list of a
+  plan the user chooses to share (stored in KV as a short link; no user identity).
+- **Short-link abuse:** `POST /api/share` is open and unauthenticated. It accepts
+  only the meeting-link character set and ≤ 4 KB, and ids are content hashes, so it
+  can't overwrite links or store arbitrary content. Repeat writes of the same plan
+  are free (dedupe). No rate limit yet; KV free-tier writes cap at 1,000/day.
 - **Input handling:** search input is sent URL-encoded to Open-Meteo; responses are
   rendered as text (React escaping), no `dangerouslySetInnerHTML`.
-- **Middleware/guards:** n/a (no server).
+- **Middleware/guards:** none; the Pages Functions validate their own input.
 
 ---
 
@@ -289,4 +297,4 @@ headless browser (manual/agent-driven), not an automated suite.
 - **Project name:** world-time (Cloudflare Pages project: `meeting-mobayilo`)
 - **Repository:** https://github.com/adusingi/world-time.git
 - **Primary contact:** adusingi · aimabled@gmail.com (git author)
-- **Date of last update:** 2026-06-18
+- **Date of last update:** 2026-12-05
