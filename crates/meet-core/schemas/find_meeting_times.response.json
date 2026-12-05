@@ -11,7 +11,7 @@
       "minimum": 0
     },
     "slots": {
-      "description": "Best slots first, at most max_results. Ranking: most participants inside\nworking hours, then fewest busy clashes, then fewest minutes outside\nworking hours, then earliest start.",
+      "description": "Best slots first, at most max_results. Ranking: fewest participants with\na busy clash (a clash means someone cannot attend), then most\nparticipants inside working hours, then fewest minutes outside working\nhours, then earliest start.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/MeetingSlot"

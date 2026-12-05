@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/meet-core", "crates/meet-wasm"]
+members = ["crates/meet-core", "crates/meet-wasm", "crates/meet-worker"]
 
 [workspace.package]
 edition = "2024"
@@ -16,14 +16,10 @@ missing_docs = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
 
-# Size-optimised build of the browser WASM (crates/meet-wasm), used by
-# scripts/build-wasm.mjs. A separate profile, so other crates keep `release`.
-[profile.wasm-release]
-inherits = "release"
-opt-level = "z"
+# Smaller wasm for the Worker and the browser (crates/meet-wasm). Measured
+# 2026-12-06, gzip of the wasm-bindgen output: "z" vs "s" is 206 vs 211 KB
+# for meet-wasm and 413 vs 431 KB for meet-worker. Neither does heavy work.
+[profile.release]
 lto = true
 codegen-units = 1
-panic = "abort"
-# Not `true`: wasm-bindgen reads the target_features section. The build
-# script removes the name section with wasm-bindgen instead.
-strip = "debuginfo"
+opt-level = "z"

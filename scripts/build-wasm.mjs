@@ -14,8 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "src", "wasm");
-const target = "wasm32-unknown-unknown";
-const profile = "wasm-release"; // Cargo.toml: opt-level "z", LTO, one codegen unit
+const target = "wasm32-unknown-unknown"; // built with the workspace release profile
 
 function fail(message) {
   console.error(`build-wasm: ${message}`);
@@ -54,10 +53,10 @@ if (!output("rustup", ["target", "list", "--installed"])?.split("\n").includes(t
   fail(`the Rust target ${target} is missing.\n  rustup target add ${target}`);
 }
 
-run("cargo", ["build", "--locked", "-p", "meet-wasm", "--target", target, "--profile", profile]);
+run("cargo", ["build", "--locked", "-p", "meet-wasm", "--target", target, "--release"]);
 rmSync(outDir, { recursive: true, force: true });
-// The profile strips only debug info: wasm-bindgen needs the target_features
-// section. It drops the function names here instead. wasm-opt -Oz was tried
+// The release profile strips only debug info (wasm-bindgen needs the
+// target_features section). wasm-bindgen drops the function names here. wasm-opt -Oz was tried
 // and saved under 0.1 % gzipped, so it is not part of the build.
 run("wasm-bindgen", [
   "--target",
@@ -66,5 +65,5 @@ run("wasm-bindgen", [
   "--remove-producers-section",
   "--out-dir",
   outDir,
-  join(root, "target", target, profile, "meet_wasm.wasm"),
+  join(root, "target", target, "release", "meet_wasm.wasm"),
 ]);
