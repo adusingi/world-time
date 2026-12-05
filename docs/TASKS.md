@@ -1,11 +1,13 @@
 # TASKS.md — World Time
 *Active development tracker*
-*Last updated: 2026-12-05*
-*Current sprint: Mobile layout polish*
+*Last updated: 2026-12-06*
+*Current sprint: Rust core + agent surface — production cutover*
 
 ---
 
 <!--
+Older shipped blocks: docs/TASKS-ARCHIVE.md
+
 HOW TO USE THIS FILE
 ────────────────────
 - Each H2 block = one feature / sprint / milestone
@@ -23,6 +25,51 @@ STATUS EMOJIS
 📊 Analytics   📐 Schema   🧠 Intelligence / AI   📁 Files / Uploads
 📟 Vendor / Integration   🏗️ Architecture   🧹 Refactor   🔗 Integration
 -->
+
+---
+
+## 🏗️ Rust Core + Agent Surface — cutover pending (owner)
+**Objective:** One Rust core for the browser and the server; a Rust Worker
+replaces the Pages project and serves the app, share links, a REST API and
+MCP / UTCP / A2A / llms.txt for agents. Plan: `docs/rust-agent/map.md`.
+**Branch:** `feat/rust-core`, `feat/wasm-frontend`, `feat/rust-worker`,
+`feat/agent-surface` (merged); `chore/ci-cutover` (local, ticket 05)
+
+### Done ✅
+- [x] 01 `meet-core` (jiff + bundled tzdb, golden fixtures, byte-identical share ids)
+- [x] 02 `meet-wasm`: the UI uses the Rust core; the globe is a lazy chunk
+- [x] 03 `meet-worker`: assets, `/geo`, `/api/share`, `/s/:id`, `/api/v1` + OpenAPI
+- [x] 04 MCP (2026-07-28 + 2025 eras), UTCP, A2A card, `llms.txt`, rate limit
+- [x] 05 GitHub Actions `ci.yml` + `deploy.yml` (pinned SHAs, cargo/pnpm caches)
+- [x] 05 Root `wrangler.jsonc` is the Worker; `functions/` deleted
+- [x] 05 No Vite chunk warning (three.js WebGPU build dropped, `three` chunk)
+- [x] 05 MCP TypeScript SDK v2 smoke test (`pnpm smoke:mcp`)
+- [x] 05 ARCHITECTURE, README, RUNBOOK (cutover + rollback), PLANNING updated
+
+### Remaining (owner, `docs/RUNBOOK.md` → "Cutover")
+- [ ] 0. Canary short link on the current production
+- [ ] 1. API token ("Edit Cloudflare Workers") + `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets
+- [ ] 2. Confirm rate-limit `namespace_id` `1001` is unused in the account
+- [ ] 3. First Worker deploy on workers.dev + smoke tests
+- [ ] 4. Push `development` and `main`; Actions green
+- [ ] 5. Turn off the Pages Git builds
+- [ ] 6. Move meeting.mobayilo.com to the Worker (Custom Domain, `routes` in config)
+- [ ] 7. Production smoke test incl. the canary link and a real MCP client
+- [ ] 8. Delete the Pages project after 14 quiet days
+
+**Test checklist**
+- [x] fmt, clippy (native + wasm32), `cargo test`, `pnpm build` (no warnings)
+- [x] `wrangler deploy --dry-run` and `wrangler dev` from the root config
+- [x] `wrangler dev`: `/`, deep link, `/geo`, `/api/share` → `/s/:id`, old id, `/api/v1/meeting-times`, `/llms.txt`
+- [x] MCP SDK v2 (2026-07-28 and 2025-11-25), python-utcp, globe renders (headless)
+- [ ] First Actions run on GitHub (needs a push)
+
+**Exit criteria:** production serves from the Worker, old short links
+resolve, and a real agent uses https://meeting.mobayilo.com/mcp.
+
+**Deferred / Remaining**
+- `POST /api/share` (legacy) has no rate limit
+- `wrangler preview` (per-branch previews with own bindings) instead of the shared-binding Version URL
 
 ---
 
@@ -71,90 +118,6 @@ instead of a ~170-char `?m=` link that grows with every city.
 
 **Deferred / Remaining**
 - Rate limit on `POST /api/share` if abuse shows up (KV free tier: 1,000 writes/day)
-
----
-
-## ✅ Mobile Layout — Footer Above Sphere — 2026-06-27
-**Objective:** On mobile, stack the page as footer → sphere → converter so the
-globe and its controls read naturally above the time converter.
-**Branch:** `development` (committed directly per owner request)
-
-### Phase 1 — Stacking order ✅
-- [x] `src/WorldTime.tsx` — drop the `order-*` overrides so the globe column
-      precedes the converter in DOM order (globe-first on mobile, globe-left on desktop)
-- [x] `src/WorldTime.tsx` — move the footer (GitHub, Buy Me a Coffee, theme
-      switcher) above the sphere on mobile via `order-first`, reverting to
-      `lg:order-none` so desktop keeps it pinned at the bottom of the sticky column
-
-**Test checklist**
-- [x] Mobile renders footer, then sphere, then converter top-to-bottom
-- [x] Desktop (`lg:`) keeps globe + footer in the left sticky column, converter on the right
-- [x] `pnpm build` passes (tsc + vite build green)
-
-**Exit criteria:** Mobile ordering matches the requested footer → sphere → converter
-layout without regressing the desktop two-column view. ✅
-
----
-
-## ✅ Dev Tunnel Access — 2026-06-27
-**Objective:** Let the Vite dev server be reached through Cloudflare quick tunnels.
-**Branch:** `development`
-
-### Done ✅
-- [x] `vite.config.ts` — add `server.allowedHosts: [".trycloudflare.com"]` so any
-      random `*.trycloudflare.com` subdomain is accepted
-
-**Test checklist**
-- [x] Dev server loads over a `*.trycloudflare.com` URL without the blocked-host error
-
-**Exit criteria:** Sharing the dev server via `cloudflared` no longer requires a
-per-URL config edit. ✅
-
----
-
-## ✅ Paper Theme — 2026-07-14
-**Objective:** Add a light theme with an actually-white background/panel — the
-three existing light themes (catppuccin latte, solarized light, rose pine
-dawn) are all deliberately tinted off-whites. Mirrors the same addition made
-to `@mobayilo/themes` in the design-system repo (world-time hasn't migrated
-onto the shared package yet, so the palette is kept in sync by hand).
-**Branch:** `feat/paper-theme`
-
-### Done ✅
-- [x] `src/themes.ts` — add `paper` to the `THEMES` list (light group)
-- [x] `src/index.css` — add `html[data-theme="paper"]` colour block: true
-      `#ffffff` background/panel, foreground echoing mobayilo's own
-      `#0f172a` background, accent the same green darkened for AA contrast
-      on white
-
-**Test checklist**
-- [x] `pnpm build` passes (tsc + vite build green)
-- [x] "paper" appears in the theme switcher's light group and applies
-      correctly via `data-theme`
-
-**Exit criteria:** Theme switcher offers a true-white option alongside the
-three tinted light themes. ✅
-
----
-
-## ✅ Theme Switcher Modal Stacking Fix — 2026-07-15
-**Objective:** The open theme switcher modal rendered underneath the converter
-column: the overlay lives in the footer inside the `lg:sticky` left column,
-and `position: sticky` creates a stacking context that trapped its
-`z-index: 40`.
-**Branch:** `feat/paper-theme` (shipped with the paper theme)
-
-### Done ✅
-- [x] `src/ThemeSwitcher.tsx` — render the open overlay through
-      `createPortal(..., document.body)` so it escapes every ancestor
-      stacking context
-
-**Test checklist**
-- [x] `pnpm build` passes (tsc + vite build green)
-- [x] Verified in-browser: modal + backdrop blur fully cover both columns
-
-**Exit criteria:** Theme modal overlays the whole page regardless of layout
-stacking contexts. ✅
 
 ---
 
@@ -300,5 +263,4 @@ planner, with no box around anything except the city search while typing. ✅
 ## 🚧 Backlog
 - [ ] Amber "other day" text (`text-amber-400/80`) is hard to read on the light
       themes (≈1.6:1 on white); add a theme token for it
-- [ ] Code-split the bundle — production JS is ~2 MB (>500 kB warning on `vite build`);
-      consider dynamic `import()` for the globe (three.js) to trim initial load
+- [x] Code-split the bundle — the globe is lazy (ticket 02); no chunk warning (ticket 05)

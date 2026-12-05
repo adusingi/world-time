@@ -6,8 +6,6 @@ with a "best overlap" suggestion, live weather, and switchable themes.
 
 **Live:** https://meeting.mobayilo.com
 
-![World Time](https://meeting.mobayilo.com)
-
 ## Features
 
 - ⌚ **World-time dial** — a "world timer" watch face: a map of Earth seen from above
@@ -22,7 +20,9 @@ with a "best overlap" suggestion, live weather, and switchable themes.
   your country's capital, then Okayama. No permission prompt.
 - 🔎 **Add any city worldwide** via free, keyless geocoding (Open-Meteo).
 - 🕒 **DST-correct timezone math** in Rust (`crates/meet-core`, the `jiff` crate with a
-  bundled tz database), compiled to WebAssembly and run in the browser — no backend.
+  bundled tz database): WebAssembly in the browser, native in the Worker.
+- 🤖 **Callable by AI agents** — a REST API, an MCP server, a UTCP manual, an A2A
+  agent card and `llms.txt`, all from one tool registry (see [Agents](#agents)).
 - 🗓️ **Planner timeline** — per-city working-hour bands on a shared 24h axis, a "now"
   line, a "best overlap" suggestion, and off-day date labels.
 - ⛅ **Live weather** for your city (Open-Meteo).
@@ -31,59 +31,94 @@ with a "best overlap" suggestion, live weather, and switchable themes.
 
 ## Tech stack
 
-- **React 19** + **TypeScript** (strict) + **Vite 6**
-- **Tailwind CSS 4** with CSS-variable theme tokens
-- **react-globe.gl** (Three.js / WebGL) for the globe
-- **Rust → WebAssembly** (`crates/meet-wasm`, wasm-bindgen) for the domain logic:
-  time-zone maths, best overlap, share links, city validation
-- **Cloudflare Pages** (static hosting) + a single **Pages Function** (`functions/geo.js`)
-  for edge geolocation
-- No database, no API keys — all data comes from the browser calling free,
-  CORS-enabled [Open-Meteo](https://open-meteo.com) endpoints.
+- **React 19** + **TypeScript** (strict) + **Vite 6**, **Tailwind CSS 4**
+- **react-globe.gl** (Three.js / WebGL) for the globe, lazy-loaded
+- **Rust** for the domain logic (`crates/meet-core`): **WebAssembly** in the
+  browser (`crates/meet-wasm`, wasm-bindgen) and a **Cloudflare Worker in Rust**
+  (`crates/meet-worker`, workers-rs) that serves the app, `/geo`, short share
+  links (Workers KV), the REST API and the agent endpoints
+- **GitHub Actions** for checks and deploys (`wrangler deploy`)
+- No database, no API keys. City search and weather come from free
+  [Open-Meteo](https://open-meteo.com) endpoints.
 
 ## Getting started
 
 Requires **Node ≥ 20** and **pnpm** (the repo pins `pnpm@11.7.0` via `packageManager`;
-with [corepack](https://nodejs.org/api/corepack.html) enabled it's used automatically).
-
-The app's logic is Rust compiled to WebAssembly, so you also need **Rust** (via
-[rustup](https://rustup.rs)), its WASM target and the wasm-bindgen CLI. The CLI
-version must be exactly the `wasm-bindgen` version in `Cargo.lock`
-(`pnpm wasm` checks it and prints the install command if it differs):
+with [corepack](https://nodejs.org/api/corepack.html) enabled it's used automatically),
+and **Rust** (via [rustup](https://rustup.rs)) with the WASM target and two tools.
+The wasm-bindgen CLI version must be exactly the `wasm-bindgen` version in
+`Cargo.lock` (`pnpm wasm` checks it and prints the install command if it differs):
 
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo install worker-build --version 0.9.0 --locked     # for the Worker
 ```
 
 ```bash
 git clone https://github.com/adusingi/world-time.git
 cd world-time
 pnpm install
-pnpm dev            # Vite dev server (http://localhost:5173)
+pnpm dev                 # the UI only, Vite dev server (http://localhost:5173)
 ```
 
-Other scripts:
+The whole site (the Worker with `/geo`, share links and the agent endpoints):
 
 ```bash
-pnpm wasm           # Rust -> src/wasm/ (gitignored); dev and build run it first
-pnpm build          # pnpm wasm + tsc -b (type-check) + vite build -> dist/
-pnpm preview        # serve the production build locally
+pnpm build               # pnpm wasm + tsc -b + vite build -> dist/
+pnpm exec wrangler dev   # builds the Worker, serves http://localhost:8787
 ```
 
-> **Note:** `pnpm dev` runs the static app only. The `/geo` edge function (and thus
-> first-visit auto-location) requires Cloudflare's runtime — run `pnpm exec wrangler
-> pages dev dist` after a build to exercise it locally. Without it, the app falls back
-> to your browser timezone, so everything still works.
+Other scripts: `pnpm wasm` (Rust -> `src/wasm/`, gitignored), `pnpm preview`,
+`pnpm smoke:mcp [base-url]` (MCP client test). Checks, as in CI:
+`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+
+> Under `pnpm dev` there is no Worker: auto-location falls back to your browser
+> time zone and "Share plan" copies the long link. Everything else works.
+
+## Agents
+
+meeting.mobayilo.com is a tool service for AI agents. No API key; about 60
+calls per minute per client. Tools: `find_meeting_times`, `convert_time`,
+`search_cities`, `get_current_time`, `create_share_link`.
+
+| Endpoint | What |
+|---|---|
+| `POST /mcp` | MCP server (Streamable HTTP, stateless; 2026-07-28 and 2025 eras) |
+| `GET /utcp` | UTCP 1.0 manual (HTTP call templates for the REST routes) |
+| `/api/v1/*` | REST API; OpenAPI 3.1 at `GET /api/v1/openapi.json` |
+| `GET /.well-known/agent-card.json` | A2A agent card (skills = the tools) |
+| `GET /llms.txt` | Plain-text guide with examples |
+
+```bash
+B=https://meeting.mobayilo.com
+# MCP: add it to Claude Code (or any MCP client)
+claude mcp add --transport http meeting-mobayilo $B/mcp
+# UTCP: register the manual in a UTCP client
+curl -s $B/utcp | head -c 200
+# REST: the best 30-minute slot for Tokyo, Paris and New York on one day
+curl -s -X POST $B/api/v1/meeting-times -H 'content-type: application/json' -d '{
+  "participants": [{"tz":"Asia/Tokyo"},{"tz":"Europe/Paris"},{"tz":"America/New_York"}],
+  "window": {"start":"2026-12-07T00:00:00Z","end":"2026-12-08T00:00:00Z"},
+  "duration_minutes": 30, "max_results": 1 }'
+# A2A agent card and the agent guide
+curl -s $B/.well-known/agent-card.json | head -c 200
+curl -s $B/llms.txt | head -20
+```
+
+More examples: `crates/meet-worker/README.md`. Client smoke tests:
+`scripts/agent-smoke/`.
 
 ## Project structure
 
 ```
 crates/meet-core     Rust domain logic: tz maths, best times, share links
 crates/meet-wasm     meet-core for the browser (wasm-bindgen) -> src/wasm/
-crates/meet-worker   Rust Cloudflare Worker (API, agents)
+crates/meet-worker   Rust Cloudflare Worker: app, /geo, share links, API, agents
+wrangler.jsonc       The Worker's config (assets, KV, rate limit)
+.github/             CI and deploy workflows
 scripts/build-wasm.mjs  `pnpm wasm`: cargo build + wasm-bindgen
-functions/geo.js     Cloudflare Pages Function — visitor geo from request.cf
+scripts/agent-smoke/ MCP (TypeScript SDK) and UTCP (python-utcp) client tests
 public/              Static assets (world country polygons for the globe)
 src/
   WorldTime.tsx      Two-column shell (dial or globe | converter + footer)
@@ -106,20 +141,14 @@ src/
 
 ## Deployment
 
-Deployed as a static site on **Cloudflare Pages** with Git integration (push to
-`main` → build → deploy). Build settings:
-
-- **Build command:** `pnpm run build`
-- **Output directory:** `dist`
-
-The build now compiles Rust to WebAssembly (`pnpm wasm`), so the build image
-needs Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` (see
-Getting started). Ticket 05 (`docs/rust-agent/`) moves the build to GitHub
-Actions for this reason.
+A Cloudflare Worker, deployed by GitHub Actions (`.github/workflows/deploy.yml`):
+a push to `main` runs the checks, then `wrangler deploy`; a push to
+`development` uploads a preview version (a Version URL on workers.dev). The
+Cloudflare build image has no Rust, so the build runs on GitHub. Steps, the
+cutover from the old Pages project and rollback: `docs/RUNBOOK.md`.
 
 `pnpm-workspace.yaml` marks this repo as its own pnpm root and allowlists the
-`esbuild`/`sharp`/`workerd` build scripts. Build tools live in `dependencies` (not
-`devDependencies`) so they install in Cloudflare's production build.
+`esbuild`/`workerd` build scripts (`sharp` is denied on purpose; see the file).
 
 ## License
 

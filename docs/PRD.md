@@ -1,6 +1,6 @@
 # PRD.md — World Time
 *Product Requirements Document*
-*Last updated: 2026-06-27*
+*Last updated: 2026-12-06*
 
 ---
 
@@ -35,7 +35,7 @@ overlap for a meeting — all in the browser, with no account and no backend.
 - All state lives in the browser: selected cities in the URL (shareable link),
   theme choice in `localStorage`.
 - First-visit city is auto-detected via Cloudflare edge geolocation
-  (`functions/geo.js`), falling back to the country capital, then Okayama.
+  (`/geo` on the Rust Worker), falling back to the country capital, then Okayama.
 
 **Supported "auth" methods:** none — the app is fully anonymous and public.
 

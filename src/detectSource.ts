@@ -2,7 +2,7 @@ import { isCity, type City } from "./cities.ts";
 import { searchCities } from "./geocode.ts";
 import { CAPITALS } from "./capitals.ts";
 
-// Visitor location returned by the /geo Pages Function (any field may be null).
+// Visitor location returned by the Worker's /geo route (any field may be null).
 type Geo = {
   city: string | null;
   country: string | null;
@@ -17,7 +17,7 @@ async function fetchGeo(): Promise<Geo | null> {
     if (!res.ok) return null;
     return (await res.json()) as Geo;
   } catch {
-    return null; // e.g. local `vite dev` has no Pages Function
+    return null; // e.g. local `vite dev` has no Worker
   }
 }
 
