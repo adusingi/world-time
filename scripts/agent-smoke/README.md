@@ -22,6 +22,23 @@ Note: python-utcp refuses a manual from a remote origin whose tool URLs are
 on loopback, and allows plain `http://` only for localhost. The manual
 always points at the origin it was fetched from, so both cases work.
 
+## MCP (official TypeScript SDK, v2)
+
+`mcp_sdk_smoke.mjs` uses `@modelcontextprotocol/client` (a devDependency)
+over Streamable HTTP. It connects twice: with version negotiation `auto`
+(the client probes `server/discover` and picks the modern 2026-07-28 era) and
+with `legacy` (the 2025 `initialize` handshake). Each run lists the tools,
+calls `find_meeting_times` (Tokyo, Paris and New York, next week) and checks
+that a bad time zone gives `isError: true`.
+
+```sh
+pnpm smoke:mcp                                  # http://localhost:8787
+pnpm smoke:mcp https://meeting.mobayilo.com
+# auto: protocol 2026-07-28 (era modern), server meeting-mobayilo 0.1.0, 5 tools, best slot …
+# legacy: protocol 2025-11-25 (era legacy), server meeting-mobayilo 0.1.0, 5 tools, best slot …
+# OK
+```
+
 ## MCP (MCP Inspector CLI)
 
 ```sh
