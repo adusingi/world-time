@@ -92,9 +92,10 @@ local day (midnight to midnight), with 60-minute slots, a 60-minute step,
 
 ## Differences from the TS code (all deliberate and tested)
 
-The golden fixtures in `/fixtures` come from the current TS code
-(`pnpm fixtures`, which runs `scripts/gen-fixtures.ts`). Every case is equal
-except these:
+The golden fixtures in `/fixtures` come from the TS code this crate replaced.
+They are frozen: the generator (`scripts/gen-fixtures.ts`) and that TS code
+were removed in ticket 02, when the browser moved to `meet-wasm`. Find them at
+commit `2fdf94f`. Every case is equal except these:
 
 | Area | TS behaviour | meet-core | Why |
 |---|---|---|---|
