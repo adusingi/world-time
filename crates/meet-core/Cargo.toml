@@ -1,0 +1,24 @@
+[package]
+name = "meet-core"
+version = "0.1.0"
+description = "Pure domain logic of meeting.mobayilo.com: time-zone maths, best meeting times, share links."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# Bundled tzdb only: no system zoneinfo, so it behaves the same natively and in WASM.
+jiff = { version = "1.1", default-features = false, features = ["std", "serde", "tz-fat", "tzdb-bundle-always"] }
+schemars = { version = "1", default-features = false, features = ["derive", "std"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = { version = "0.11", default-features = false }
+thiserror = "2"
+
+[dev-dependencies]
+proptest = "1.12"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConvertTimeRequest",
+  "description": "Convert a local wall-clock time in one time zone to other time zones.",
+  "type": "object",
+  "properties": {
+    "from_tz": {
+      "description": "IANA time zone name of the given local time, for example \"Asia/Tokyo\".",
+      "type": "string"
+    },
+    "local_time": {
+      "description": "Local wall-clock time in from_tz, \"YYYY-MM-DDTHH:MM\" (seconds optional),\nwithout an offset, for example \"2026-12-07T15:00\".",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?$"
+    },
+    "to_tzs": {
+      "description": "IANA time zone names to convert to, 1 to 100, for example [\"Europe/Paris\", \"America/New_York\"].",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "from_tz",
+    "local_time",
+    "to_tzs"
+  ]
+}

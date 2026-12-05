@@ -3,10 +3,10 @@ type: Ticket
 title: "01 — Golden fixtures + Rust core crate"
 description: Capture today's TS behaviour as golden fixtures, then build meet-core in Rust to match it and add the general best-time search.
 ticket_type: feature
-status: todo
+status: done
 blocked_by: []
 branch: feat/rust-core
-timestamp: 2026-12-06T00:52:23+09:00
+timestamp: 2026-12-06T01:15:12+09:00
 ---
 
 # 01 — Golden fixtures + Rust core crate
@@ -43,7 +43,16 @@ Part of [the map](/docs/rust-agent/map.md).
 
 ## Done when
 
-- [ ] `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` green
-- [ ] `pnpm build` still green
-- [ ] Every fixture passes, or each difference is documented with a reason
-- [ ] Crate README: public API, ranking rule, DST policy
+- [x] `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` green
+- [x] `pnpm build` still green
+- [x] Every fixture passes, or each difference is documented with a reason
+- [x] Crate README: public API, ranking rule, DST policy
+
+## Outcome
+
+- Fixtures: `pnpm fixtures` (`scripts/gen-fixtures.ts`) writes `fixtures/*.json` from the current TS code.
+- Crate: `crates/meet-core`, see its [README](/crates/meet-core/README.md) for the API, the ranking
+  rule, the DST policy and the table of deliberate differences from the TS code.
+- Added on request: `convert_time`, and `schemars::JsonSchema` on all public serde types
+  (snapshots in `crates/meet-core/schemas/`).
+- The only `src/` change: `bestOverlap` moved to `src/bestOverlap.ts`.
