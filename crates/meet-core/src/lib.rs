@@ -37,8 +37,8 @@ pub use error::Error;
 pub use meeting::{
     BestOverlap, DEFAULT_MAX_RESULTS, DEFAULT_STEP_MINUTES, FindMeetingTimesRequest,
     FindMeetingTimesResponse, MAX_BUSY_PER_PARTICIPANT, MAX_PARTICIPANTS, MAX_RESULTS,
-    MAX_WINDOW_DAYS, MIN_STEP_MINUTES, MeetingSlot, Participant, ParticipantTime, TimeWindow,
-    WorkTime, best_overlap, best_overlap_request, find_meeting_times,
+    MAX_SEARCH_WORK, MAX_WINDOW_DAYS, MIN_STEP_MINUTES, MeetingSlot, Participant, ParticipantTime,
+    TimeWindow, WorkTime, best_overlap, best_overlap_request, find_meeting_times, search_work,
 };
 pub use share::{
     SHARE_PARAM, SharedCities, encode_share_value, parse_share_query, parse_share_value,

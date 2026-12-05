@@ -25,16 +25,28 @@ pub enum Error {
         /// Why it is invalid, in plain words.
         reason: String,
     },
+    /// The request is valid but would cost more CPU than one call may use.
+    #[error("this search is too large for one call: {advice}")]
+    RequestTooLarge {
+        /// Estimated cost in work units.
+        work: u64,
+        /// The most work units one call may cost.
+        limit: u64,
+        /// Why, and how to make the request smaller, in plain words.
+        advice: String,
+    },
 }
 
 impl Error {
-    /// A stable code: `unknown_time_zone`, `out_of_range` or `invalid_request`.
+    /// A stable code: `unknown_time_zone`, `out_of_range`, `invalid_request`
+    /// or `request_too_large`.
     #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
             Self::UnknownTimeZone { .. } => "unknown_time_zone",
             Self::OutOfRange { .. } => "out_of_range",
             Self::InvalidRequest { .. } => "invalid_request",
+            Self::RequestTooLarge { .. } => "request_too_large",
         }
     }
 
