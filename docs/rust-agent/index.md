@@ -3,7 +3,7 @@ okf_version: "0.1"
 type: Index
 title: Rust core + agent-ready meeting planner
 description: Bundle for moving world-time's domain logic to Rust and exposing it to AI agents (REST, UTCP, MCP, A2A card).
-timestamp: 2026-12-06T08:14:03+09:00
+timestamp: 2026-12-06T08:28:58+09:00
 ---
 
 # Rust core + agent-ready meeting planner
@@ -16,4 +16,5 @@ timestamp: 2026-12-06T08:14:03+09:00
   - [04 — Agent surface: UTCP, MCP, agent card, llms.txt](/docs/rust-agent/tickets/04-agent-surface.md)
   - [05 — CI + production cutover to the Worker](/docs/rust-agent/tickets/05-ci-cutover.md)
   - [06 — Distribution and usage metrics](/docs/rust-agent/tickets/06-distribution-metrics.md)
+  - [07 — The meet CLI](/docs/rust-agent/tickets/07-cli.md)
 - [Log](/docs/rust-agent/log.md)
