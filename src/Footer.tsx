@@ -1,11 +1,24 @@
 import { ThemeSwitcher } from "./ThemeSwitcher.tsx";
+import { AGENTS_PATH, isAgentsPage } from "./route.ts";
 
-// Footer borrowed from the curator-board project: clone link, support link, and
-// the theme switcher trigger, kept to one quiet line (see .board-footer CSS).
+// Footer borrowed from the curator-board project: the "Use with your AI" page,
+// clone link, support link, and the theme switcher trigger, kept to one quiet
+// line (see .board-footer CSS).
 export function Footer() {
   return (
     <footer className="board-footer">
       <div className="board-footer-links">
+        <a
+          href={AGENTS_PATH}
+          aria-label="Use with your AI"
+          aria-current={isAgentsPage() ? "page" : undefined}
+          className="board-footer-link"
+        >
+          <svg className="board-footer-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 2v4M15 2v4M7 6h10v5a5 5 0 0 1-10 0V6zM12 16v6" />
+          </svg>
+          <span className="hidden sm:inline">Use with your AI</span>
+        </a>
         <a
           href="https://github.com/adusingi/world-time"
           aria-label="Clone on GitHub"
