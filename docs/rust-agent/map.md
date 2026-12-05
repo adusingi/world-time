@@ -3,7 +3,7 @@ type: Map
 title: "Map: Rust core + agent-ready world-time"
 description: Why and how world-time moves its logic to Rust and becomes callable by agents, with decisions, architecture and ticket order.
 tags: [rust, wasm, cloudflare-workers, mcp, utcp, a2a, agents]
-timestamp: 2026-12-06T01:07:51+09:00
+timestamp: 2026-12-06T01:16:43+09:00
 ---
 
 # Map: Rust core + agent-ready world-time
@@ -22,8 +22,8 @@ all logic runs only in the browser.
 | D1 | **Rust owns the domain logic**, in one crate `meet-core`. | One source of truth for browser, API and agents. Strong types and tests for DST maths. |
 | D2 | **The React UI stays.** It calls `meet-core` through WASM. Presentation (Intl formatting, SVG dial, Three.js globe) stays in TS. | The UI has no agent value; a Rust UI rewrite is cost without benefit. |
 | D3 | **Hosting: one Cloudflare Worker in Rust** (`workers-rs`) with static assets. Replaces the Pages project and its 3 JS functions. | Keeps KV, edge geo and the zero-ops model. |
-| D4 | **Agent protocols: REST is the real interface; UTCP + OpenAPI + MCP + A2A card + llms.txt describe it.** UTCP agents read \`/utcp\` and call REST directly; MCP (Streamable HTTP, stateless) is a thin adapter over the same handlers. | UTCP is the simple path (no protocol server). MCP is what Claude, ChatGPT and Cursor speak. The A2A card is how agents find other agents. |
-| D7 | **One tool registry in Rust** (owner, 2026-12-06). Each tool is defined once: name, agent-facing description, input/output schema (from serde via \`schemars\`), handler. The UTCP manual, OpenAPI, MCP \`tools/list\` and A2A skills are all generated from it. | The four descriptions cannot drift apart. |
+| D4 | **Agent protocols: REST is the real interface; UTCP + OpenAPI + MCP + A2A card + llms.txt describe it.** UTCP agents read `/utcp` and call REST directly; MCP (Streamable HTTP, stateless) is a thin adapter over the same handlers. | UTCP is the simple path (no protocol server). MCP is what Claude, ChatGPT and Cursor speak. The A2A card is how agents find other agents. |
+| D7 | **One tool registry in Rust** (owner, 2026-12-06). Each tool is defined once: name, agent-facing description, input/output schema (from serde via `schemars`), handler. The UTCP manual, OpenAPI, MCP `tools/list` and A2A skills are all generated from it. | The four descriptions cannot drift apart. |
 | D5 | **Time zones: the `jiff` crate with a bundled tzdb.** | DST-correct, works in WASM and native, no system tz needed. |
 | D6 | **Old share links must keep working.** Same KV namespace, byte-identical ids (SHA-256 → base62) and `m` wire format. | Links already shared in the wild. |
 
