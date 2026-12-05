@@ -31,8 +31,9 @@ const MINUTES_PER_DAY: u32 = 24 * 60;
 /// # Ranking
 ///
 /// Slots are ordered by, in this order:
-/// 1. most participants whose whole slot is inside their working hours;
-/// 2. fewest participants with a busy clash (no clash first);
+/// 1. fewest participants with a busy clash (no clash first): a clash means
+///    someone cannot attend at all, which is worse than an early or late slot;
+/// 2. most participants whose whole slot is inside their working hours;
 /// 3. fewest total minutes outside working hours (so 30 minutes early beats
 ///    two hours early);
 /// 4. earliest start.
@@ -68,7 +69,7 @@ pub fn find_meeting_times(
     }
     let candidates_evaluated = u32::try_from(scores.len()).unwrap_or(u32::MAX);
 
-    scores.sort_by_key(|s| (Reverse(s.in_hours), s.busy, s.out_minutes, s.start));
+    scores.sort_by_key(|s| (s.busy, Reverse(s.in_hours), s.out_minutes, s.start));
     scores.truncate(usize::try_from(req.max_results).unwrap_or(usize::MAX));
     let slots = scores
         .iter()

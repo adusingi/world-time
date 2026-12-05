@@ -43,8 +43,8 @@ fn defaults_and_ranking() {
     for pair in res.slots.windows(2) {
         let key = |s: &meet_core::MeetingSlot| {
             (
-                std::cmp::Reverse(s.participants_in_hours),
                 s.participants_busy,
+                std::cmp::Reverse(s.participants_in_hours),
                 s.out_of_hours_minutes,
                 s.start,
             )
@@ -94,6 +94,29 @@ fn busy_ranks_below_free_with_the_same_hours() {
     assert_eq!(res.slots[0].start.to_string(), "2026-12-07T10:00:00Z");
     assert_eq!(res.slots[1].participants_busy, 1);
     assert!(res.slots[1].participants[0].busy);
+}
+
+#[test]
+fn a_busy_clash_ranks_below_any_free_slot() {
+    // 09:00Z: Paris 10:00 and London 09:00 are both in hours, but Paris is busy.
+    // 07:00Z: Paris 08:00 and London 07:00 are both out of hours, but free.
+    let res = run(json!({
+        "participants": [
+            { "tz": "Europe/Paris", "busy": [
+                { "start": "2026-12-07T09:00:00Z", "end": "2026-12-07T10:00:00Z" }
+            ] },
+            { "tz": "Europe/London" }
+        ],
+        "window": { "start": "2026-12-07T07:00:00Z", "end": "2026-12-07T10:00:00Z" },
+        "duration_minutes": 60,
+        "step_minutes": 120
+    }));
+    assert_eq!(res.candidates_evaluated, 2);
+    let (free, busy) = (&res.slots[0], &res.slots[1]);
+    assert_eq!(free.start.to_string(), "2026-12-07T07:00:00Z");
+    assert_eq!((free.participants_busy, free.participants_in_hours), (0, 0));
+    assert_eq!(busy.start.to_string(), "2026-12-07T09:00:00Z");
+    assert_eq!((busy.participants_busy, busy.participants_in_hours), (1, 2));
 }
 
 #[test]

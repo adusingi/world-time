@@ -56,7 +56,9 @@ pub struct Participant {
     /// Optional label, for example "Aiko" or "Paris office". Echoed back in the results.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// IANA time zone name, for example "Asia/Tokyo" or "America/New_York". Not an abbreviation like "EST".
+    /// IANA time zone name, for example "Asia/Tokyo" or "America/New_York".
+    /// Not an abbreviation like "EST" and not a city name: use the
+    /// search_cities tool to turn a city name into its time zone.
     pub tz: String,
     /// Start of the working day as local wall time "HH:MM" in tz. Default "09:00".
     #[serde(default = "WorkTime::default_start")]
@@ -87,9 +89,10 @@ pub struct TimeWindow {
 /// The ranked meeting slots, best first.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FindMeetingTimesResponse {
-    /// Best slots first, at most max_results. Ranking: most participants inside
-    /// working hours, then fewest busy clashes, then fewest minutes outside
-    /// working hours, then earliest start.
+    /// Best slots first, at most max_results. Ranking: fewest participants with
+    /// a busy clash (a clash means someone cannot attend), then most
+    /// participants inside working hours, then fewest minutes outside working
+    /// hours, then earliest start.
     pub slots: Vec<MeetingSlot>,
     /// How many candidate start times were scored.
     pub candidates_evaluated: u32,

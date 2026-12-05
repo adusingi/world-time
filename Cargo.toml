@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/meet-core"]
+members = ["crates/meet-core", "crates/meet-worker"]
 
 [workspace.package]
 edition = "2024"
@@ -15,3 +15,9 @@ missing_docs = "warn"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 expect_used = "warn"
+
+# Smaller wasm for the Worker (and the browser): -11% gzip on meet-worker.
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
