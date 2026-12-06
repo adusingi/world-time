@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+// Named imports, so the bundle keeps only these fields.
+import { docs as cliDocs, examples as cliExamples, install as cliInstall } from "../../crates/meet-cli/agent-guide.json";
 
 // Setup steps per client. Checked against each client's docs on 2026-12-06
 // (the `docs` links); update them here when a client changes its menus.
@@ -6,14 +8,14 @@ export type ClientSetup = {
   id: string;
   label: string;
   steps: ReactNode[];
-  code?: Snippet;
-  extra?: Snippet;
+  snippets?: Snippet[];
   note?: ReactNode;
   docs: string;
 };
 
-// `title` names a multi-line snippet in its header row; one-liners have none.
-export type Snippet = { label: string; text: string; title?: string };
+// `title` names a multi-line snippet in its header row; one-liners have none
+// and may have a `caption` above them instead. `wrap`: see CodeBlock.
+export type Snippet = { label: string; text: string; title?: string; caption?: string; wrap?: boolean };
 
 const NAME = "meeting-mobayilo";
 const json = (v: unknown) => JSON.stringify(v, null, 2);
@@ -38,7 +40,7 @@ export function clientSetups(origin: string): ClientSetup[] {
       id: "claude-code",
       label: "Claude Code",
       steps: [<>Run this in a terminal. Add {b("--scope user")} to use it in every project.</>, <>Check it with {b("/mcp")}.</>],
-      code: { label: "Claude Code command", text: `claude mcp add --transport http ${NAME} ${mcp}` },
+      snippets: [{ label: "Claude Code command", text: `claude mcp add --transport http ${NAME} ${mcp}` }],
       docs: "https://code.claude.com/docs/en/mcp",
     },
     {
@@ -56,7 +58,7 @@ export function clientSetups(origin: string): ClientSetup[] {
       id: "cursor",
       label: "Cursor",
       steps: [<>Add this to {b("~/.cursor/mcp.json")} (all projects) or {b(".cursor/mcp.json")} (one project).</>],
-      code: { label: "Cursor mcp.json", title: "mcp.json", text: json({ mcpServers: { [NAME]: { url: mcp } } }) },
+      snippets: [{ label: "Cursor mcp.json", title: "mcp.json", text: json({ mcpServers: { [NAME]: { url: mcp } } }) }],
       docs: "https://cursor.com/docs/context/mcp",
     },
     {
@@ -66,7 +68,9 @@ export function clientSetups(origin: string): ClientSetup[] {
         <>Run {b("MCP: Add Server")} from the Command Palette, choose {b("HTTP")} and paste the URL.</>,
         <>Or add this to {b("~/.copilot/mcp-config.json")}, or to {b(".mcp.json")} in your project.</>,
       ],
-      code: { label: "VS Code MCP config", title: "mcp-config.json or .mcp.json", text: json({ mcpServers: { [NAME]: { type: "http", url: mcp } } }) },
+      snippets: [
+        { label: "VS Code MCP config", title: "mcp-config.json or .mcp.json", text: json({ mcpServers: { [NAME]: { type: "http", url: mcp } } }) },
+      ],
       docs: "https://code.visualstudio.com/docs/copilot/customization/mcp-servers",
     },
     {
@@ -76,8 +80,10 @@ export function clientSetups(origin: string): ClientSetup[] {
         <>UTCP agents call the REST API directly. Register the manual at {b(`${origin}/utcp`)}.</>,
         <>Python: {b("pip install utcp utcp-http")}. TypeScript: {b("npm i @utcp/sdk @utcp/http")}.</>,
       ],
-      code: { label: "Python UTCP example", title: "Python", text: pythonUtcp(origin) },
-      extra: { label: "TypeScript UTCP example", title: "TypeScript", text: typescriptUtcp(origin) },
+      snippets: [
+        { label: "Python UTCP example", title: "Python", text: pythonUtcp(origin) },
+        { label: "TypeScript UTCP example", title: "TypeScript", text: typescriptUtcp(origin) },
+      ],
       docs: "https://www.utcp.io",
     },
     {
@@ -86,8 +92,24 @@ export function clientSetups(origin: string): ClientSetup[] {
       steps: [
         <>Plain JSON over HTTPS. The OpenAPI document is at {b("/api/v1/openapi.json")}.</>,
       ],
-      code: { label: "curl example", title: "find_meeting_times with curl", text: curl(origin) },
+      snippets: [{ label: "curl example", title: "find_meeting_times with curl", text: curl(origin) }],
       docs: `${origin}/llms.txt`,
+    },
+    {
+      // Install commands and examples come from the CLI's agent guide, which
+      // /llms.txt and the agent card use too and the CLI's tests run.
+      id: "cli",
+      label: "CLI",
+      steps: [
+        <>Install {b("meet")}: one small program for macOS, Linux and Windows.</>,
+        <>Run it yourself, or tell your coding agent to use it. {b("meet --help")} shows examples for every command.</>,
+      ],
+      snippets: [
+        ...cliInstall.map((i) => ({ label: `${i.via} install command`, caption: `${i.platform} · ${i.via}`, text: i.command })),
+        { label: "CLI examples", title: "Examples", text: cliExamples.join("\n"), wrap: true },
+      ],
+      note: <>The search runs on your computer, without the network. Busy times stay on your machine, and there is no rate limit. {b("--json")} gives the same JSON as the API.</>,
+      docs: cliDocs,
     },
   ];
 }

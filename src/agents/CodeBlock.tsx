@@ -4,9 +4,15 @@ import { copyText } from "../clipboard.ts";
 // A code snippet with a copy button that never covers the text.
 // - With a `title` (multi-line snippets): a header row with the title and the
 //   button; the code below keeps its layout and scrolls sideways if needed.
+//   With `wrap` (a list of one-line commands), each line wraps instead, with
+//   a hanging indent so a wrapped command still reads as one, and only
+//   between words.
 // - Without (one line: a URL, a shell command): the button sits beside the
-//   text, which wraps at spaces on narrow screens.
-export function CodeBlock({ code, label, title }: { code: string; label: string; title?: string }) {
+//   text, which wraps at spaces on narrow screens. A `caption` (one-liners
+//   only) names it above the box.
+type Props = { code: string; label: string; title?: string; caption?: string; wrap?: boolean };
+
+export function CodeBlock({ code, label, title, caption, wrap }: Props) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
@@ -45,18 +51,43 @@ export function CodeBlock({ code, label, title }: { code: string; label: string;
           <span className="text-xs text-muted">{title}</span>
           {button}
         </div>
-        <pre className={`${text} overflow-x-auto px-4 py-3.5`}>
-          <code>{code}</code>
-        </pre>
+        {wrap ? (
+          <pre className={`${text} overflow-x-auto whitespace-pre-wrap px-4 py-3.5`}>
+            <code>
+              {code.split("\n").map((l, i) => (
+                <span key={i} className="block pl-[2ch] -indent-[2ch]">
+                  {/* Break only between words, never inside a flag like --to. */}
+                  {l.split(" ").map((word, j) => (
+                    <span key={j}>
+                      {j > 0 && " "}
+                      <span className="whitespace-nowrap">{word}</span>
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </code>
+          </pre>
+        ) : (
+          <pre className={`${text} overflow-x-auto px-4 py-3.5`}>
+            <code>{code}</code>
+          </pre>
+        )}
       </div>
     );
   }
-  return (
-    <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-panel-soft pr-2.5">
+  const line = (
+    <div className={`${caption ? "mt-1.5" : "mt-3"} flex items-center gap-2 rounded-xl border border-line bg-panel-soft pr-2.5`}>
       <pre className={`${text} min-w-0 flex-1 whitespace-pre-wrap py-3.5 pl-4 [overflow-wrap:anywhere]`}>
         <code>{code}</code>
       </pre>
       {button}
+    </div>
+  );
+  if (!caption) return line;
+  return (
+    <div className="mt-4">
+      <p className="text-xs text-muted">{caption}</p>
+      {line}
     </div>
   );
 }
