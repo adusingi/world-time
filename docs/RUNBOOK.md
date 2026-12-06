@@ -186,24 +186,25 @@ only the owner does them. Keep keys and tokens in the password manager, never in
    permission *Account → Account Analytics → Read*, this account only. Then
    `export CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_ANALYTICS_TOKEN=…` and
    `pnpm usage calls-per-day` (`pnpm usage` lists all saved queries).
-3. **Registry key + Worker secret.** With OpenSSL 3 (macOS: `brew install openssl@3`,
-   use `$(brew --prefix openssl@3)/bin/openssl`; LibreSSL cannot do Ed25519):
+3. **Registry key + DNS proof** (done 2026-12-06). The Ed25519 key is at
+   `~/.config/mobayilo/mcp-registry/mobayilo-com-ed25519.pem` (mode 600; keep a copy
+   in the password manager, never in git). OpenSSL 3+ is needed (LibreSSL cannot do
+   Ed25519). The TXT record on `mobayilo.com` (name `@`) holds the public key:
    ```bash
-   openssl genpkey -algorithm Ed25519 -out mcp-registry-key.pem
-   echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in mcp-registry-key.pem -pubout -outform DER | tail -c 32 | base64)" \
-     | pnpm exec wrangler secret put MCP_REGISTRY_AUTH
-   curl -si https://meeting.mobayilo.com/.well-known/mcp-registry-auth   # 200 text/plain, v=MCPv1; …
+   K=~/.config/mobayilo/mcp-registry/mobayilo-com-ed25519.pem
+   echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in $K -pubout -outform DER | tail -c 32 | base64)"
+   dig +short TXT mobayilo.com | grep MCPv1          # must match
    ```
-   The registry fetches it from Google Cloud addresses: no WAF/bot challenge on that path.
+   It grants `com.mobayilo/*`: every Mobayilo product can publish with the same key.
 4. **Publish to the MCP Registry.** `brew install mcp-publisher`, then:
    ```bash
    pnpm registry:validate
-   mcp-publisher login http --domain meeting.mobayilo.com \
-     --private-key "$(openssl pkey -in mcp-registry-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
+   mcp-publisher login dns --domain mobayilo.com \
+     --private-key "$(openssl pkey -in $K -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
    mcp-publisher publish
-   curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=com.mobayilo.meeting'
+   curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=com.mobayilo'
    ```
-   HTTP proof on `meeting.mobayilo.com` grants `com.mobayilo.meeting/*` only. For a
+   The login token expires after a while; log in again before each publish. For a
    new release, raise `version` in `server.json` and in `crates/meet-worker/Cargo.toml`
    together (a test checks they match), deploy, then publish again.
 5. **Directory submissions.** Texts and links: `docs/marketing/listings.md`

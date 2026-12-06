@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "com.mobayilo.meeting/planner",
+  "name": "com.mobayilo/meeting",
   "title": "Meeting planner (meeting.mobayilo.com)",
   "description": "Find meeting times across time zones, convert times, look up cities. Free, no sign-up.",
   "version": "0.1.0",

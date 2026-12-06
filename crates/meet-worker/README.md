@@ -160,16 +160,16 @@ with *Account Analytics: Read*; see `docs/RUNBOOK.md`).
 ## MCP Registry
 
 `server.json` (repo root) is the entry for the official MCP Registry:
-`com.mobayilo.meeting/planner`, remote `streamable-http` at
+`com.mobayilo/meeting`, remote `streamable-http` at
 `https://meeting.mobayilo.com/mcp`. `pnpm registry:validate` checks it
 against the registry schema (CI runs it); a Rust test checks the name,
-version and URL against the Worker. The namespace is proven by HTTP
-verification on meeting.mobayilo.com: the Worker serves the secret
-`MCP_REGISTRY_AUTH` (`v=MCPv1; k=ed25519; p=…`, the public key only) at
-`/.well-known/mcp-registry-auth` as `text/plain`, and 404 while it is unset.
-HTTP verification of `meeting.mobayilo.com` grants only
-`com.mobayilo.meeting/*`; `com.mobayilo/*` would need the file on the apex
-or a DNS record. Owner steps: `docs/RUNBOOK.md`, "After the cutover".
+version and URL against the Worker. The namespace is proven by **DNS
+verification**: a TXT record on `mobayilo.com` (`v=MCPv1; k=ed25519; p=…`,
+the public key only) grants `com.mobayilo/*`, so other Mobayilo products can
+publish under it too. The HTTP route `/.well-known/mcp-registry-auth`
+(secret `MCP_REGISTRY_AUTH`, 404 while unset) remains as a fallback; it would
+grant only `com.mobayilo.meeting/*`. Owner steps: `docs/RUNBOOK.md`,
+"After the cutover".
 
 ## Build, run, check
 
