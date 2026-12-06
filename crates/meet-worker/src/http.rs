@@ -17,6 +17,8 @@ pub const MAX_BODY_BYTES: usize = 256 * 1024;
 pub enum Method {
     /// `GET`
     Get,
+    /// `HEAD`: the router answers it like `GET`, without the body.
+    Head,
     /// `POST`
     Post,
     /// `OPTIONS` (CORS preflight)
@@ -31,6 +33,7 @@ impl Method {
     pub fn parse(name: &str) -> Self {
         match name {
             "GET" => Self::Get,
+            "HEAD" => Self::Head,
             "POST" => Self::Post,
             "OPTIONS" => Self::Options,
             _ => Self::Other,
@@ -42,9 +45,20 @@ impl Method {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Get => "GET",
+            Self::Head => "HEAD",
             Self::Post => "POST",
             Self::Options => "OPTIONS",
             Self::Other => "OTHER",
+        }
+    }
+
+    /// The `Allow` header value of a route that takes this method: a `GET`
+    /// route also answers `HEAD`.
+    #[must_use]
+    pub fn allow(self) -> &'static str {
+        match self {
+            Self::Get => "GET, HEAD",
+            other => other.as_str(),
         }
     }
 }

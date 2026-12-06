@@ -92,7 +92,7 @@ fn tool_input(tool: &ToolDef, req: &Request) -> Result<Value, ApiError> {
 fn not_allowed(allowed: Method) -> Response {
     ApiError::method_not_allowed(allowed.as_str())
         .into_response()
-        .header("allow", format!("{}, OPTIONS", allowed.as_str()))
+        .header("allow", format!("{}, OPTIONS", allowed.allow()))
 }
 
 fn preflight() -> Response {

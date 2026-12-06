@@ -70,7 +70,7 @@ pub fn document(host: &dyn Host, req: &Request) -> Option<Response> {
             };
             res.header("cache-control", "public, max-age=3600")
         }
-        _ => Response::empty(405).header("allow", "GET, OPTIONS"),
+        _ => Response::empty(405).header("allow", "GET, HEAD, OPTIONS"),
     };
     Some(res.header("access-control-allow-origin", "*"))
 }
