@@ -15,8 +15,7 @@ pub use current_time::{
 pub use meeting_times::FindMeetingTimes;
 pub use share_link::{CreateShareLink, CreateShareLinkRequest, CreateShareLinkResponse};
 
-use crate::error::ApiError;
-use crate::http::Request;
+use crate::{ApiError, Query};
 
 /// JSON Schema of an RFC 3339 instant (jiff 1.x has no `schemars` impl).
 fn instant_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
@@ -25,8 +24,9 @@ fn instant_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
 
 /// A list query parameter: repeated (`?tz=a&tz=b`), comma-separated
 /// (`?tz=a,b`) or both. Empty items are dropped.
-fn list_param(req: &Request, name: &str) -> Vec<String> {
-    req.query_all(name)
+fn list_param(query: &Query, name: &str) -> Vec<String> {
+    query
+        .all(name)
         .iter()
         .flat_map(|v| v.split(','))
         .map(str::trim)
@@ -36,8 +36,9 @@ fn list_param(req: &Request, name: &str) -> Vec<String> {
 }
 
 /// A required query parameter, trimmed.
-fn required_param(req: &Request, name: &str) -> Result<String, ApiError> {
-    req.query(name)
+fn required_param(query: &Query, name: &str) -> Result<String, ApiError> {
+    query
+        .get(name)
         .map(|v| v.trim().to_owned())
         .filter(|v| !v.is_empty())
         .ok_or_else(|| ApiError::invalid(format!("Query parameter \"{name}\" is required")))
@@ -49,8 +50,8 @@ pub(crate) mod test_support {
 
     use serde_json::Value;
 
-    use crate::error::ApiError;
-    use crate::host::Host;
+    use crate::ApiError;
+    use crate::Host;
     use crate::registry::tool;
 
     pub fn call(host: &dyn Host, name: &str, input: Value) -> Result<Value, ApiError> {

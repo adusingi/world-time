@@ -3,16 +3,19 @@
 //!
 //! - A tool is a type implementing [`Tool`]: name, agent-facing description,
 //!   typed input and output (serde + `schemars`), REST binding and handler.
-//! - [`TOOLS`] erases them into [`ToolDef`] values: one list that the REST
-//!   router (`api.rs`) dispatches through and that the OpenAPI document
-//!   (`openapi.rs`) is generated from. The UTCP manual, MCP `tools/list` /
-//!   `tools/call` and the A2A card (ticket 04) are further views of [`TOOLS`]:
-//!   they need only [`ToolDef::input_schema`], [`ToolDef::output_schema`] and
+//! - [`TOOLS`] erases them into [`ToolDef`] values: one list that the
+//!   Worker's REST router (`api.rs`) dispatches through and that its OpenAPI
+//!   document (`openapi.rs`) is generated from. The Worker's UTCP manual, MCP
+//!   `tools/list` / `tools/call` and A2A card, and the CLI's `meet call`,
+//!   `meet tools` and `meet utcp-manual` are further views of [`TOOLS`]: they
+//!   need only [`ToolDef::input_schema`], [`ToolDef::output_schema`] and
 //!   [`ToolDef::call`].
 
 mod def;
 
 pub use def::{Effects, QueryParam, Rest, RestInput, Tool, ToolDef, ToolFuture, schema_settings};
+
+use serde_json::Value;
 
 use crate::tools::{ConvertTime, CreateShareLink, FindMeetingTimes, GetCurrentTime, SearchCities};
 
@@ -29,6 +32,23 @@ pub static TOOLS: [ToolDef; 5] = [
 #[must_use]
 pub fn tool(name: &str) -> Option<&'static ToolDef> {
     TOOLS.iter().find(|t| t.name == name)
+}
+
+/// Put a self-contained JSON Schema (`$schema` and `$defs` at its root)
+/// inside a larger schema built by `wrap`, keeping its `$ref`s valid: the
+/// `$defs` move to the root of the result, where `#/$defs/…` points.
+#[must_use]
+pub fn nest_schema(schema: &schemars::Schema, wrap: impl FnOnce(Value) -> Value) -> Value {
+    let mut inner = schema.as_value().clone();
+    let defs = inner.as_object_mut().and_then(|o| {
+        o.remove("$schema");
+        o.remove("$defs")
+    });
+    let mut outer = wrap(inner);
+    if let (Some(defs), Some(obj)) = (defs, outer.as_object_mut()) {
+        obj.insert("$defs".into(), defs);
+    }
+    outer
 }
 
 #[cfg(test)]
@@ -61,7 +81,7 @@ mod tests {
 
     #[test]
     fn examples_are_valid_inputs() {
-        let host = crate::host::memory::MemoryHost::default();
+        let host = crate::memory::MemoryHost::default();
         for t in &TOOLS {
             let input = t.example_input();
             assert!(input.is_object(), "{} example is not JSON", t.name);
@@ -75,9 +95,8 @@ mod tests {
                 let query: String = url::form_urlencoded::Serializer::new(String::new())
                     .extend_pairs(params.iter().map(|p| (p.name, p.example)))
                     .finish();
-                let url = format!("https://x.example{}?{query}", t.rest.path);
-                let req = crate::http::Request::new(crate::http::Method::Get, url.parse().unwrap());
-                assert_eq!(build(&req).ok(), Some(input), "{}", t.name);
+                let query = crate::Query::parse(&query);
+                assert_eq!(build(&query).ok(), Some(input), "{}", t.name);
             }
             assert!(!t.tags.is_empty(), "{}", t.name);
         }

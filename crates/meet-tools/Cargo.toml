@@ -1,0 +1,28 @@
+[package]
+name = "meet-tools"
+version = "0.1.0"
+description = "The agent tool registry of meeting.mobayilo.com: every tool defined once, shared by the Worker and the meet CLI."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Plain Rust only: no Workers or wasm-only dependency, so the native CLI
+# (crates/meet-cli) builds it as-is. The platform comes in through `Host`.
+[dependencies]
+meet-core = { path = "../meet-core" }
+async-trait = "0.1"
+schemars = { version = "1", default-features = false, features = ["derive", "std"] }
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: City coordinates must parse to the exact f64 the browser
+# sent, or share values and short-link ids change (meet-core README).
+# raw_value: tool results are serialized once, in struct field order.
+serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
+url = "2"
+
+[dev-dependencies]
+pollster = "0.4"
+
+[lints]
+workspace = true

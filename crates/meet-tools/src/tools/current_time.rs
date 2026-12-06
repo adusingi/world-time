@@ -7,10 +7,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{instant_schema, list_param};
-use crate::error::ApiError;
-use crate::host::Host;
-use crate::http::{Method, Request};
 use crate::registry::{QueryParam, Rest, RestInput, Tool};
+use crate::{ApiError, Host, Method, Query};
 
 /// Most zones in one call.
 const MAX_ZONES: usize = 100;
@@ -56,8 +54,8 @@ const PARAMS: &[QueryParam] = &[QueryParam {
     example: "Asia/Tokyo,Europe/Paris",
 }];
 
-fn from_query(req: &Request) -> Result<Value, ApiError> {
-    let tzs = list_param(req, "tz");
+fn from_query(query: &Query) -> Result<Value, ApiError> {
+    let tzs = list_param(query, "tz");
     if tzs.is_empty() {
         return Err(ApiError::invalid("Query parameter \"tz\" is required"));
     }
@@ -119,7 +117,7 @@ impl Tool for GetCurrentTime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::memory::MemoryHost;
+    use crate::memory::MemoryHost;
     use crate::tools::test_support::call;
 
     #[test]
@@ -147,8 +145,6 @@ mod tests {
         assert_eq!(err.map(|e| e.code), Some("unknown_time_zone"));
         let err = call(&host, "get_current_time", json!({ "tzs": [] })).err();
         assert_eq!(err.map(|e| e.code), Some("invalid_request"));
-        let url = "https://x.example/api/v1/time".parse().ok();
-        let req = url.map(|u| Request::new(Method::Get, u));
-        assert!(req.is_some_and(|r| from_query(&r).is_err()));
+        assert!(from_query(&Query::parse("")).is_err());
     }
 }

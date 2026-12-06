@@ -75,22 +75,7 @@ pub fn document(host: &dyn Host, req: &Request) -> Option<Response> {
     Some(res.header("access-control-allow-origin", "*"))
 }
 
-/// Put a self-contained JSON Schema (`$schema` and `$defs` at its root)
-/// inside a larger schema built by `wrap`, keeping its `$ref`s valid: the
-/// `$defs` move to the root of the result, where `#/$defs/…` points.
-#[must_use]
-pub fn nest_schema(schema: &schemars::Schema, wrap: impl FnOnce(Value) -> Value) -> Value {
-    let mut inner = schema.as_value().clone();
-    let defs = inner.as_object_mut().and_then(|o| {
-        o.remove("$schema");
-        o.remove("$defs")
-    });
-    let mut outer = wrap(inner);
-    if let (Some(defs), Some(obj)) = (defs, outer.as_object_mut()) {
-        obj.insert("$defs".into(), defs);
-    }
-    outer
-}
+pub use crate::registry::nest_schema;
 
 /// A query-string schema for a `GET` binding: every parameter is a string.
 #[must_use]

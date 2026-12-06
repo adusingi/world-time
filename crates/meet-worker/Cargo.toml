@@ -14,6 +14,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 meet-core = { path = "../meet-core" }
+meet-tools = { path = "../meet-tools" }
 async-trait = "0.1"
 base64 = "0.22"
 schemars = { version = "1", default-features = false, features = ["derive", "std"] }

@@ -8,7 +8,7 @@
 
 use meet_core::{is_valid_short_id, short_link_ids};
 
-use crate::host::{Host, HostError};
+use crate::{Host, HostError};
 
 /// Why a value could not be stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,7 +59,7 @@ pub async fn resolve_link(host: &dyn Host, id: &str) -> Result<Option<String>, H
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::memory::MemoryHost;
+    use crate::memory::MemoryHost;
     use pollster::block_on;
 
     // Printed by the old JS `saveLink` on an empty KV. That Pages Function

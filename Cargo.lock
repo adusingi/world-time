@@ -545,6 +545,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "meet-tools"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "meet-core",
+ "pollster",
+ "schemars",
+ "serde",
+ "serde_json",
+ "url",
+]
+
+[[package]]
 name = "meet-wasm"
 version = "0.1.0"
 dependencies = [
@@ -562,6 +575,7 @@ dependencies = [
  "async-trait",
  "base64",
  "meet-core",
+ "meet-tools",
  "pollster",
  "schemars",
  "serde",

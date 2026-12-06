@@ -46,46 +46,28 @@ src/
                  Cache API, fetch and the rate limiter; the only runtime code
   router.rs      Worker routes first, everything else -> static assets
   legacy.rs      /geo, /api/share, /s/:id (ports of the deleted Pages functions/)
-  shortlinks.rs  save_link / resolve_link (port of functions/_lib/shortLinks.js)
   api.rs         /api/v1: rate limit, CORS, envelope, dispatch through the registry
   openapi.rs     OpenAPI 3.1 view of the registry
   mcp/           /mcp: transport (origin, rate limit, era, headers), JSON-RPC
                  errors (rpc.rs) and methods (methods.rs) over the registry
   agents/        /utcp, /.well-known/agent-card.json, /llms.txt views of the
                  registry; drift.rs tests that all views list the same tools
-  registry/      the Tool trait, ToolDef (type-erased) and TOOLS
-  tools/         one file per tool
   metrics/       usage data points (Analytics Engine), one per tool call
   mcp_registry.rs  /.well-known/mcp-registry-auth; tests that server.json matches
-  host.rs        the Host trait (clock, KV, cached fetch, rate limit, metrics,
-                 vars) + test double
+  host.rs        Host: meet_tools::Host (clock, KV, cached fetch) plus the
+                 rate limiter, metrics and vars; + test double
   http.rs, error.rs
 ```
 
-**Tool registry (map D7).** A tool is a type that implements `Tool`:
+The tools, their schemas, `TOOLS`, the tool `Host` trait and the short
+links live in [`crates/meet-tools`](../meet-tools/README.md) (map D7), shared
+with the `meet` CLI; this crate re-exports them as `registry`, `tools` and
+`shortlinks`.
 
-```rust
-pub trait Tool {
-    const NAME: &'static str;          // "find_meeting_times"
-    const TITLE: &'static str;
-    const DESCRIPTION: &'static str;   // written for agents
-    const REST: Rest;                  // method, path, JsonBody | Query { params, build }
-    const EFFECTS: Effects = Effects::READ_ONLY; // MCP annotations (LOOKUP, or custom)
-    const TAGS: &'static [&'static str];         // UTCP tags, A2A skill tags
-    const EXAMPLE: &'static str;       // a valid input (tested), for llms.txt and the card
-    type Input: DeserializeOwned + JsonSchema;
-    type Output: Serialize + JsonSchema;
-    fn call(host: &dyn Host, input: Self::Input) -> impl Future<Output = Result<Self::Output, ApiError>>;
-}
-pub static TOOLS: [ToolDef; 5] = [ToolDef::of::<FindMeetingTimes>(), /* … */];
-```
-
-`ToolDef` erases the types. It gives `input_schema()` / `output_schema()`
-(self-contained JSON Schema 2020-12, for MCP `inputSchema` and UTCP),
-`input_schema_in(&mut generator)` (refs into a shared generator, for
-OpenAPI `components`), and `call(host, json)` (validate, run, serialize).
-A `GET` binding maps its query string to the same JSON input, so REST,
-MCP and UTCP calls go through one validation path.
+Every Worker route answers `HEAD` like `GET`, with the same status and
+headers and no body (`router.rs`). `/favicon.ico` is a real icon in
+`public/`: with static routing, the asset worker answers every path that
+is not in `run_worker_first`, so the Worker never sees those requests.
 
 ## Agent surface (ticket 04)
 
