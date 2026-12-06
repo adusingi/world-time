@@ -46,9 +46,9 @@ Find meeting times across time zones, convert times, look up cities. Free, no si
 
 ## 1. Official MCP Registry
 
-- Entry: `server.json` in the repo (name `com.mobayilo.meeting/planner`). Published with
+- Entry: `server.json` in the repo (name `com.mobayilo/meeting`). Published with
   `mcp-publisher` (RUNBOOK step 4). The description there is the short one above.
-- Check: `https://registry.modelcontextprotocol.io/v0/servers?search=com.mobayilo.meeting`
+- Check: `https://registry.modelcontextprotocol.io/v0/servers?search=com.mobayilo`
 
 ## 2. Smithery — https://smithery.ai
 
