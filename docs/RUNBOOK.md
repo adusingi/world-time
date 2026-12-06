@@ -1,11 +1,11 @@
 # RUNBOOK — World Time
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-06 (ticket 07: CLI release)*
 
 > One Cloudflare Worker in Rust (`crates/meet-worker`, config `wrangler.jsonc`)
 > serves the Vite app from `dist/`, `/geo`, short share links (KV), the REST API
 > and the agent endpoints. GitHub Actions builds and deploys it. No database;
-> one Worker secret (`MCP_REGISTRY_AUTH`, a public key, optional). Until the cutover below, production is still the old Pages
-> project `meeting-mobayilo`.
+> one Worker secret (`MCP_REGISTRY_AUTH`, a public key, optional). The `meet` CLI
+> (`crates/meet-cli`) ships from tags; see "Releasing the CLI".
 
 ---
 
@@ -77,6 +77,8 @@ pnpm exec wrangler deploy --dry-run --outdir /tmp/meet-worker
 ```bash
 pnpm smoke:mcp http://localhost:8787                            # MCP TypeScript SDK v2
 uv run scripts/agent-smoke/utcp_smoke.py http://localhost:8787  # python-utcp
+cargo build --release -p meet-cli                               # the meet CLI (no server)
+uv run scripts/agent-smoke/utcp_cli_smoke.py target/release/meet
 ```
 
 ---
@@ -85,7 +87,9 @@ uv run scripts/agent-smoke/utcp_smoke.py http://localhost:8787  # python-utcp
 
 | Event | Workflow | What runs |
 |---|---|---|
-| Pull request, push to a feature branch | `ci.yml` | fmt, clippy (native + wasm32), test, `pnpm build` (no warnings), `wrangler deploy --dry-run` |
+| Pull request, push to a feature branch | `ci.yml` | fmt, clippy (native + wasm32), test, `pnpm build` (no warnings), `wrangler deploy --dry-run`; the `meet` CLI built and tested on Linux, macOS, Windows + UTCP smoke |
+| Pull request | `meet-cli-release.yml` | `dist plan` only (checks the release config) |
+| Push a tag `meet-cli-v*` | `meet-cli-release.yml` | builds and publishes the CLI (below) |
 | Push to `development` | `deploy.yml` | the CI checks, then `wrangler versions upload --preview-alias development` |
 | Push to `main` | `deploy.yml` | the CI checks, then `wrangler deploy` (production) |
 
@@ -115,71 +119,41 @@ pnpm run deploy                             # = pnpm build && wrangler deploy
 
 Use `pnpm run deploy`, not `pnpm deploy` (a pnpm built-in).
 
+### Releasing the CLI (owner)
+
+cargo-dist 0.34 (`dist-workspace.toml`) makes the GitHub release: archives for
+macOS arm64/x86_64, Linux x86_64/arm64, Windows x86_64, `.sha256` files and
+`sha256.sum`, shell and PowerShell installers, and the Homebrew formula `meet`.
+The tag is `meet-cli-v<version>`: dist reads the package name from the tag, so
+`cli-v*` does not work.
+
+One time:
+1. Create the public repo `mobayilo/homebrew-tap` with a README (branch `main`).
+2. A fine-grained token with *Contents: read and write* on that repo only:
+   `gh secret set HOMEBREW_TAP_TOKEN` in this repo.
+3. The installers download from this repo's releases, so it must be public
+   (or change the URLs in `crates/meet-cli/README.md` and `README.md`).
+
+Each release:
+1. On `development`: raise `version` in `crates/meet-cli/Cargo.toml`, then
+   `cargo build -p meet-cli`, `dist plan --tag meet-cli-v<version>` (needs
+   `cargo install cargo-dist --version 0.34.0 --locked`); merge to `main`.
+2. `git tag meet-cli-v<version> main && git push origin meet-cli-v<version>`.
+3. Check: the Actions run is green; the release has 5 archives and the
+   installers; `mobayilo/homebrew-tap` has `Formula/meet.rb`; then
+   `brew install mobayilo/tap/meet && meet --version` and
+   `curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh`.
+4. A bad release: delete the GitHub release and the tag, revert the formula
+   commit in the tap, fix, release a new patch version.
+
+After `dist-workspace.toml` changes, run `dist generate` (never edit
+`meet-cli-release.yml` by hand), then `actionlint`.
+
 ---
 
 ## Cutover: Pages → Worker (owner, one time)
 
-> **Done on 2026-12-06** (record in `docs/rust-agent/tickets/05-ci-cutover.md`). Kept for
-> reference and for the rollback below. Lesson: Wrangler cannot replace the CNAME that Pages
-> created (error 100117); delete it first (step 6b), with a `wrangler triggers deploy` retry
-> loop already running, so the move takes seconds.
-
-Do the steps in this order. Each step is safe to stop after. Until step 6,
-https://meeting.mobayilo.com is still served by the Pages project.
-
-0. **Canary link.** Create a short link on the current production and note the id:
-   `curl -s -X POST https://meeting.mobayilo.com/api/share -d '{"m":"Paris_France_Europe%2FParis_48.86_2.35"}'`
-   → `{"id":"<id>",…}`. Step 7 checks that this old link still resolves.
-1. **API token + secrets.** Cloudflare dashboard → My Profile → API Tokens →
-   template **"Edit Cloudflare Workers"**; account = this account, zone =
-   `mobayilo.com` (it includes Workers Scripts, KV and Workers Routes edit).
-   Then add the repository secrets:
-   `gh secret set CLOUDFLARE_API_TOKEN` and `gh secret set CLOUDFLARE_ACCOUNT_ID`.
-2. **Rate-limit namespace id.** `wrangler.jsonc` → `ratelimits[0].namespace_id`
-   is `"1001"`. It is a number the account picks; nothing is created in the
-   dashboard. Two bindings with the same id share counters, also across
-   Workers. Check that no other Worker in the account uses `1001` (search the
-   other repos' wrangler configs); otherwise pick a free number and commit it.
-3. **First Worker deploy on workers.dev.** From a logged-in machine on
-   `development` (with this work merged): `pnpm run deploy`. The config has no
-   `routes`, so the Worker gets only `https://meeting-mobayilo.<subdomain>.workers.dev`.
-   The name equals the Pages project name; Cloudflare allows this (the Pages
-   migration guide says the Worker name "can be the same as your existing
-   Pages project name"), and keeping it keeps the Version URL alias and logs
-   readable. Smoke test it (`W=` that URL):
-   `pnpm smoke:mcp $W`, `uv run scripts/agent-smoke/utcp_smoke.py $W`,
-   `curl -sI $W/s/<canary id>` (302 to `/?m=Paris…`: the KV is shared),
-   and open `$W/` in a browser (dial, globe, "Share plan").
-4. **Push.** `git push origin development`, then fast-forward `main` and push it
-   (see Release). Check that both Actions runs are green and that the
-   development Version URL loads. The pushes also start Pages Git builds;
-   they fail (no Rust in the Pages image), and a failed build does not
-   change the live Pages deployment.
-5. **Stop the Pages Git build.** Pages project `meeting-mobayilo` → Settings →
-   Build → Branch control: turn off "Enable automatic production branch
-   deployments" and set preview branches to "None".
-6. **Move the custom domain** (a short interruption, about a minute).
-   a. Add to `wrangler.jsonc` (and commit it on `development`):
-      ```jsonc
-      "routes": [{ "pattern": "meeting.mobayilo.com", "custom_domain": true }],
-      "workers_dev": false,
-      ```
-      Keep `"preview_urls": true`. Wrangler treats the config as the source
-      of truth: a later deploy without `routes` removes the domain again.
-   b. DNS for `mobayilo.com`: delete the `meeting` CNAME (→ `meeting-mobayilo.pages.dev`).
-   c. Pages project → Custom domains → remove `meeting.mobayilo.com`.
-   d. At once, from the machine: `pnpm run deploy`. Wrangler creates the
-      Custom Domain (DNS record + certificate).
-   e. Push the commit from (a) to `development` and `main`, so CI deploys
-      the same config.
-7. **Smoke test production.** `B=https://meeting.mobayilo.com`:
-   [Health checks](#health-checks), `curl -sI $B/s/<canary id>`,
-   `pnpm smoke:mcp $B`, `uv run scripts/agent-smoke/utcp_smoke.py $B`, and a
-   real agent: `claude mcp add --transport http meeting-mobayilo $B/mcp`,
-   then ask it for a meeting time.
-8. **Keep the Pages project for 14 days** as the rollback target (do not
-   delete it, its deployments or its KV binding). After 14 quiet days, delete
-   the Pages project.
+Done on 2026-12-06. The steps (0–8) are in `docs/CUTOVER.md`, for reference.
 
 ### Rollback
 

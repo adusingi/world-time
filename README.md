@@ -23,6 +23,8 @@ with a "best overlap" suggestion, live weather, and switchable themes.
   bundled tz database): WebAssembly in the browser, native in the Worker.
 - 🤖 **Callable by AI agents** — a REST API, an MCP server, a UTCP manual, an A2A
   agent card and `llms.txt`, all from one tool registry (see [Agents](#agents)).
+- 💻 **`meet` CLI** — the same tools offline in the terminal, for people, scripts
+  and coding agents (see [Command line](#command-line-meet)).
 - 🗓️ **Planner timeline** — per-city working-hour bands on a shared 24h axis, a "now"
   line, a "best overlap" suggestion, and off-day date labels.
 - ⛅ **Live weather** for your city (Open-Meteo).
@@ -120,18 +122,45 @@ curl -s $B/llms.txt | head -20
 More examples: `crates/meet-worker/README.md`. Client smoke tests:
 `scripts/agent-smoke/`.
 
+## Command line: `meet`
+
+`meet` runs the same tools on your machine, offline: the tz database and a
+city list (GeoNames, CC BY 4.0) are in the binary. Only `meet share` uses the
+network. Details: [`crates/meet-cli/README.md`](crates/meet-cli/README.md).
+
+```bash
+brew install mobayilo/tap/meet          # macOS, Linux
+curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh
+cargo install --locked --git https://github.com/adusingi/world-time meet-cli
+```
+
+```bash
+# The time now in three places
+meet now Tokyo Paris "New York"
+# The best 30-minute slots next week (Monday to Friday everywhere)
+meet find Tokyo Paris "New York" --duration 30 --next-week --work-hours 07:00-22:00
+# 15:00 in Tokyo, in Paris and New York, as the API's JSON
+meet convert 15:00 --from Tokyo --to Paris "New York" --json
+```
+
+`--json` prints the API's `data` JSON, exit codes are stable (`meet
+--help`), and `meet utcp-manual` gives agents a UTCP manual for the binary.
+
 ## Project structure
 
 ```
 crates/meet-core     Rust domain logic: tz maths, best times, share links
+crates/meet-tools    The tool registry (D7) shared by the Worker and the CLI
+crates/meet-cli      The `meet` CLI (native, offline city list)
 crates/meet-wasm     meet-core for the browser (wasm-bindgen) -> src/wasm/
 crates/meet-worker   Rust Cloudflare Worker: app, /geo, share links, API, agents
 wrangler.jsonc       The Worker's config (assets, KV, rate limit)
-.github/             CI and deploy workflows
+.github/             CI, deploy and CLI release (cargo-dist) workflows
 scripts/build-wasm.mjs  `pnpm wasm`: cargo build + wasm-bindgen
 scripts/dev-full.mjs    `pnpm dev:full`: wrangler dev + Vite in one terminal
 scripts/worker-proxy.ts Vite dev proxy to the Worker (paths from wrangler.jsonc)
 scripts/agent-smoke/ MCP (TypeScript SDK) and UTCP (python-utcp) client tests
+scripts/cli-data/    Builds the CLI's city list from GeoNames
 public/              Static assets (world country polygons for the globe)
 src/
   WorldTime.tsx      Two-column shell (dial or globe | converter + footer)
