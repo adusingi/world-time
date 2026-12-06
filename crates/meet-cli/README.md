@@ -10,7 +10,7 @@ coding agents.
 ## Install
 
 ```sh
-brew install mobayilo/tap/meet                       # macOS, Linux
+brew install adusingi/tap/meet                       # macOS, Linux
 curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh
 powershell -c "irm https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.ps1 | iex"
 cargo install --locked --git https://github.com/adusingi/world-time meet-cli   # from source

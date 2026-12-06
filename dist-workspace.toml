@@ -24,11 +24,14 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 installers = ["shell", "powershell", "homebrew"]
-# The tap repo must exist first (owner step). The workflow pushes the
-# formula there with the HOMEBREW_TAP_TOKEN secret.
-tap = "mobayilo/homebrew-tap"
+# The formula is built for the tap adusingi/homebrew-tap (Formula/meet.rb).
+# Automatic publishing to the tap is off until this repo has the secret
+# HOMEBREW_TAP_TOKEN: then set publish-jobs = ["homebrew"] and run
+# `dist generate`. Until then, copy meet.rb from the release into the tap
+# (docs/RUNBOOK.md, "Releasing the CLI").
+tap = "adusingi/homebrew-tap"
 formula = "meet"
-publish-jobs = ["homebrew"]
+publish-jobs = []
 checksum = "sha256"
 install-path = "CARGO_HOME"
 install-updater = false

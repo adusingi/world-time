@@ -129,7 +129,7 @@ city list (GeoNames, CC BY 4.0) are in the binary. Only `meet share` uses the
 network. Details: [`crates/meet-cli/README.md`](crates/meet-cli/README.md).
 
 ```bash
-brew install mobayilo/tap/meet          # macOS, Linux
+brew install adusingi/tap/meet          # macOS, Linux
 curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh
 cargo install --locked --git https://github.com/adusingi/world-time meet-cli
 ```

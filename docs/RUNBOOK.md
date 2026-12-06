@@ -128,11 +128,15 @@ The tag is `meet-cli-v<version>`: dist reads the package name from the tag, so
 `cli-v*` does not work.
 
 One time:
-1. Create the public repo `mobayilo/homebrew-tap` with a README (branch `main`).
-2. A fine-grained token with *Contents: read and write* on that repo only:
-   `gh secret set HOMEBREW_TAP_TOKEN` in this repo.
-3. The installers download from this repo's releases, so it must be public
-   (or change the URLs in `crates/meet-cli/README.md` and `README.md`).
+1. The tap is the existing public repo `adusingi/homebrew-tap` (it also holds
+   `alignpoll`); `meet` lives in `Formula/meet.rb`.
+2. **Open:** a fine-grained token with *Contents: read and write* on that repo
+   only: `gh secret set HOMEBREW_TAP_TOKEN` in this repo. Then set
+   `publish-jobs = ["homebrew"]` in `dist-workspace.toml`, run `dist generate`,
+   and the release workflow updates the tap by itself. Until then, after each
+   release: download `meet.rb` from the release and commit it to the tap as
+   `Formula/meet.rb` (step 3 below).
+3. The installers download from this repo's releases, so it must stay public.
 
 Each release:
 1. On `development`: raise `version` in `crates/meet-cli/Cargo.toml`, then
@@ -140,8 +144,9 @@ Each release:
    `cargo install cargo-dist --version 0.34.0 --locked`); merge to `main`.
 2. `git tag meet-cli-v<version> main && git push origin meet-cli-v<version>`.
 3. Check: the Actions run is green; the release has 5 archives and the
-   installers; `mobayilo/homebrew-tap` has `Formula/meet.rb`; then
-   `brew install mobayilo/tap/meet && meet --version` and
+   installers; `adusingi/homebrew-tap` has `Formula/meet.rb` (copy it there
+   while publish-jobs is empty); then
+   `brew install adusingi/tap/meet && meet --version` and
    `curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh`.
 4. A bad release: delete the GitHub release and the tag, revert the formula
    commit in the tap, fix, release a new patch version.
