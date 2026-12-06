@@ -103,7 +103,7 @@ src/
   input.rs       JSON from an argument, a file or stdin
   output.rs      JSON / text / colour
 data/            cities.tsv.gz, countries.tsv (generated, see below)
-tests/           cli.rs (every command as a process), help.rs (--help snapshots)
+tests/           cli.rs, surface.rs (every command as a process), help.rs (--help snapshots)
 ```
 
 Friendly commands build a tool input and run it through
