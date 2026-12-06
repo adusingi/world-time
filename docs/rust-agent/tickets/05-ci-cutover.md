@@ -3,10 +3,10 @@ type: Ticket
 title: "05 — CI + production cutover to the Worker"
 description: GitHub Actions for checks and deploys, preview on the Worker, then move meeting.mobayilo.com from Pages to the Worker with the owner.
 ticket_type: chore
-status: blocked-on-owner
+status: done
 blocked_by: [02, 04]
 branch: chore/ci-cutover
-timestamp: 2026-12-06T02:39:55+09:00
+timestamp: 2026-12-06T10:16:42+09:00
 ---
 
 # 05 — CI + production cutover to the Worker
@@ -43,7 +43,7 @@ Part of [the map](/docs/rust-agent/map.md).
 
 ## Done when
 
-- [ ] Production serves from the Worker; old short links resolve; the MCP endpoint works
+- [x] Production serves from the Worker; old short links resolve; the MCP endpoint works
       from a real agent client on https://meeting.mobayilo.com/mcp
 - [x] Rollback steps written in the RUNBOOK
 
@@ -64,3 +64,19 @@ Pages project after 14 days.
 - Version URLs work for Workers with static assets (a version includes the assets);
   they are not shown in Workers Logs.
 - Not verified: the workflows have not run on GitHub yet (no push).
+
+## Cutover record (2026-12-06)
+
+- Canary short link made on Pages before the move: `5JPHUPh`; it resolves on the Worker.
+- First Worker deploy needed Analytics Engine enabled (owner, one click).
+- Pages Git builds turned off by API (`production_deployments_enabled: false`,
+  `preview_deployment_setting: none`).
+- `wrangler deploy` with the custom domain was refused while the Pages CNAME existed
+  (error 100117, "externally managed DNS records"); Wrangler cannot override it. The owner
+  deleted the `meeting` CNAME at about 10:05:52 JST; a retry loop attached the domain at
+  10:05:59. A probe every 2 s recorded no failed request during the move.
+- The custom domain was then removed from the Pages project. GitHub secrets
+  `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are set; the first CI runs on
+  `development` (preview) and `main` (production) passed.
+- Rollback target: the Pages project `meeting-mobayilo` (pages.dev only) is kept until
+  2026-12-20, then deleted.

@@ -119,6 +119,11 @@ Use `pnpm run deploy`, not `pnpm deploy` (a pnpm built-in).
 
 ## Cutover: Pages → Worker (owner, one time)
 
+> **Done on 2026-12-06** (record in `docs/rust-agent/tickets/05-ci-cutover.md`). Kept for
+> reference and for the rollback below. Lesson: Wrangler cannot replace the CNAME that Pages
+> created (error 100117); delete it first (step 6b), with a `wrangler triggers deploy` retry
+> loop already running, so the move takes seconds.
+
 Do the steps in this order. Each step is safe to stop after. Until step 6,
 https://meeting.mobayilo.com is still served by the Pages project.
 

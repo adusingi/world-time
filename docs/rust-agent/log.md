@@ -10,3 +10,4 @@
 - 2026-12-06 — Ticket 06 (distribution and usage metrics) added at the owner's request.
 - 2026-12-06 — Ticket 06 local part done on `feat/distribution-metrics`: Analytics Engine usage data points (REST/UTCP/MCP, no personal data), `server.json` (`com.mobayilo.meeting/planner`) + `/.well-known/mcp-registry-auth`, `/agents` setup page, launch kit in `docs/marketing/`; outward steps wait for the owner (RUNBOOK, "After the cutover").
 - 2026-12-06 — Ticket 07 (the meet CLI) added at the owner's request; it starts after the production cutover (05) and ticket 06.
+- 2026-12-06 — Cutover done: meeting.mobayilo.com is served by the Rust Worker; CI deploys main to production and development to a preview. Pages project kept as rollback until 2026-12-20.
