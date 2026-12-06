@@ -2,8 +2,13 @@
 //!
 //! The wrangler config sends only `/api/*`, `/geo`, `/s/*`, `/mcp`, `/utcp`,
 //! `/llms.txt`, `/.well-known/agent-card.json` and
-//! `/.well-known/mcp-registry-auth` to the Worker before assets (`run_worker_first`); other paths reach it only when no
-//! asset matches, and then go back to the assets for the SPA fallback.
+//! `/.well-known/mcp-registry-auth` to the Worker before assets (`run_worker_first`).
+//! Because that list exists (static routing), the assets answer every other
+//! path themselves and never invoke the Worker: a missing file such as
+//! `/favicon.png` gets the SPA's `index.html` (200, `text/html`). So every
+//! file that clients ask for by convention must exist in `public/`
+//! (`/favicon.ico`, tested below). Should another path reach the Worker, it
+//! goes back to the assets.
 //!
 //! `HEAD` is `GET` without a body on every Worker route (RFC 9110, 9.3.2):
 //! link unfurlers check `/s/:id` with `HEAD` before they fetch it.
@@ -123,6 +128,16 @@ mod tests {
         ] {
             assert_eq!(reply(Method::Get, asset), Reply::Assets, "{asset}");
         }
+    }
+
+    /// Browsers, crawlers and link unfurlers fetch `/favicon.ico` whatever
+    /// the page links; without the file the SPA fallback answers with HTML.
+    #[test]
+    fn favicon_ico_is_a_real_icon() {
+        let ico = include_bytes!("../../../public/favicon.ico");
+        assert_eq!(&ico[..4], [0, 0, 1, 0], "ICO header");
+        assert!(ico[4] >= 1, "at least one image");
+        assert_eq!(reply(Method::Get, "/favicon.ico"), Reply::Assets);
     }
 
     fn response(r: Reply) -> Response {
