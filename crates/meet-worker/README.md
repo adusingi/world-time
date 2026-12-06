@@ -110,11 +110,16 @@ tool names with the same input schemas (`$ref`s resolved).
   the service does not speak the A2A message protocol, and that list may
   only name A2A endpoints. MCP, UTCP and OpenAPI are linked as optional
   card extensions (`capabilities.extensions[]`, URIs under
-  `https://meeting.mobayilo.com/a2a/extensions/`).
-- **llms.txt**: the instructions, interface links, and per tool the
+  `https://meeting.mobayilo.com/a2a/extensions/`), and so is the local
+  `meet` CLI (`cli/v1`: README, releases, install commands).
+- **llms.txt**: the instructions, interface links, a "Local CLI (meet)"
+  section (install commands, examples, `meet --help` / `meet tools --json`
+  / `meet utcp-manual`), and per tool the
   description, a curl example and the MCP arguments, built from
   `Tool::EXAMPLE` (a test checks every example is a valid input and that a
-  GET tool's query parameter examples map to it).
+  GET tool's query parameter examples map to it). The CLI facts come from
+  `crates/meet-cli/agent-guide.json` (`src/agents/cli.rs`), which the
+  /agents page reads too and whose commands the CLI's tests run.
 
 Everything except `glue.rs` is plain Rust, tested natively with `cargo test`
 against an in-memory `Host`.
