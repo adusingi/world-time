@@ -1,0 +1,28 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+Print a UTCP manual that calls this binary (for UTCP agents)
+
+Usage: meet utcp-manual [OPTIONS]
+
+Options:
+      --bin <PATH>  The command the manual runs (default: "meet", found on PATH) [default: meet]
+  -h, --help        Print help
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+Every tool becomes a UTCP `cli` tool that runs `meet call <tool> --json --input <JSON>`.
+UTCP passes arguments as text, so the manual's only input is `input`: the tool
+input as a JSON string (its schema is in `contentSchema`).
+
+Examples:
+  meet utcp-manual > meet.utcp.json
+  meet utcp-manual --bin /usr/local/bin/meet

@@ -1,0 +1,59 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+Plan meetings across time zones, offline: the time now, conversions and the best meeting slots for
+people in different cities
+
+Usage: meet [OPTIONS] <COMMAND>
+
+Commands:
+  now          Current local time in some cities or time zones
+  convert      Convert a local time in one place to other places (DST-correct)
+  find         Find the best meeting slots for people in different time zones
+  cities       Search the bundled city list: name, country, IANA zone, coordinates
+  share        Create a short meeting.mobayilo.com link showing some cities (calls the API: network)
+  call         Call any tool of the registry with JSON input (the same tools as the API and MCP)
+  tools        List the tools `meet call` runs, with their JSON schemas (--json)
+  utcp-manual  Print a UTCP manual that calls this binary (for UTCP agents)
+  about        Version, licence and data sources (GeoNames attribution)
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+Places are city names ("Tokyo", "New York", "Paris, FR", "Portland, OR") or IANA
+zones ("Asia/Tokyo", "UTC"). Cities resolve offline from a bundled list; an
+ambiguous name fails and lists the candidates. Only `share`, `--online` and a city
+missing from the list use the network.
+
+Examples:
+  meet now Tokyo Paris "New York"
+  meet convert 15:00 --from Tokyo --to Paris "New York"
+  meet find Tokyo Paris "New York" --duration 30 --next-week
+  meet find --tz Asia/Tokyo,Europe/Paris --duration 1h --from 2026-12-07 --to 2026-12-11 --json
+  meet cities Springfield --country US
+  meet call find_meeting_times --input @request.json
+  meet <command> --help        (every command has examples)
+
+Output: plain text for people; --json prints the same JSON as the
+meeting.mobayilo.com API `data` (errors as {"error": {...}} on stderr).
+No prompts, ever. Colour only on a terminal, never with --json or NO_COLOR.
+
+Exit codes:
+  0  success
+  1  internal error (a bug)
+  2  usage error: unknown command or flag, missing value
+  3  invalid input: time, zone, window, duration, JSON or tool input
+  4  place not found, or ambiguous (the error lists candidates)
+  5  network or upstream service failed

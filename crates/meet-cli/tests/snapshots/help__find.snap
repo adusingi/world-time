@@ -1,0 +1,55 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+Find the best meeting slots for people in different time zones
+
+Usage: meet find [OPTIONS] --duration <LENGTH> [PLACE]...
+
+Arguments:
+  [PLACE]...  Participants: cities or IANA zones (also accepted as --tz)
+
+Options:
+      --tz <PLACE>...             Participants: cities or IANA zones; comma-separated or repeated
+  -d, --duration <LENGTH>         Meeting length: minutes ("30"), or "45m", "1h", "1h30m"
+      --next-week                 Search next week, Monday to Friday for everyone ("next" as seen in
+                                  the first place)
+      --days <N>                  Search the next N days from the next whole hour (default 7, when
+                                  no other window is given)
+      --from <DATE|INSTANT>       Window start: a date (midnight in the first participant's zone) or
+                                  an RFC 3339 instant
+      --to <DATE|INSTANT>         Window end: a date (searched through its end) or an RFC 3339
+                                  instant
+      --work-hours <HH:MM-HH:MM>  Everyone's local working hours [default: 09:00-17:00]
+      --busy <FILE|->             Busy times, JSON: {"<place as given>": [{"start": "<RFC 3339>",
+                                  "end": "<RFC 3339>"}]}; "-" reads stdin
+      --step <MINUTES>            Minutes between candidate start times [default: 15]
+      --max <N>                   How many slots to show, best first [default: 5]
+      --print-input               Print the find_meeting_times input JSON and stop (for the API, MCP
+                                  or `meet call`)
+  -h, --help                      Print help
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+Without --next-week, --days or --from/--to, the window is the next 7 days.
+Slots are ranked: nobody busy, most people inside working hours, fewest minutes
+outside them, earliest start. Only --next-week skips weekends; for other
+windows, give weekdays with --from/--to. When no slot has everyone in working
+hours (Tokyo, Europe and America often), widen --work-hours for everyone.
+
+Examples:
+  meet find Tokyo Paris "New York" --duration 30 --next-week
+  meet find --tz Asia/Tokyo --tz Europe/Paris --duration 1h --days 3 --json
+  meet find Tokyo Paris "New York" -d 30 --next-week --work-hours 07:00-22:00
+  meet find Tokyo London --duration 45m --from 2026-12-07 --to 2026-12-09 --work-hours 08:00-18:00
+  meet find Tokyo Paris --duration 30 --next-week --busy busy.json
+  echo '{"Paris": [{"start": "2026-12-07T09:00:00+01:00", "end": "2026-12-07T12:00:00+01:00"}]}' \
+    | meet find Tokyo Paris --duration 30 --next-week --busy -
+  meet find Tokyo Paris -d 30 --next-week --print-input | meet call find_meeting_times -i -
