@@ -1,5 +1,9 @@
 //! The official MCP Registry: HTTP domain verification and `server.json`.
 //!
+//! Production uses DNS verification instead (a TXT record on mobayilo.com
+//! grants `com.mobayilo/*`; see docs/RUNBOOK.md). This route stays as the
+//! fallback: it answers 404 while the secret below is unset.
+//!
 //! `mcp-publisher login http --domain meeting.mobayilo.com` makes the
 //! registry fetch `GET /.well-known/mcp-registry-auth` and check the public
 //! key in it (one line, `v=MCPv1; k=ed25519; p=<base64 public key>`). That
@@ -89,7 +93,7 @@ mod tests {
     #[test]
     fn server_json_matches_the_worker() {
         let doc: Value = serde_json::from_str(include_str!("../../../server.json")).unwrap();
-        assert_eq!(doc["name"], "com.mobayilo.meeting/planner");
+        assert_eq!(doc["name"], "com.mobayilo/meeting");
         assert_eq!(doc["version"], SERVICE_VERSION);
         let remote = &doc["remotes"][0];
         assert_eq!(remote["type"], "streamable-http");
