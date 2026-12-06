@@ -6,7 +6,7 @@ ticket_type: feature
 status: done
 blocked_by: [05, 06]
 branch: feat/cli
-timestamp: 2026-12-06T11:29:04+09:00
+timestamp: 2026-12-06T15:04:33+09:00
 ---
 
 # 07 — The `meet` CLI: local, offline, agent-friendly
@@ -55,7 +55,7 @@ Coding agents (Claude Code, Codex, terminal agents) call a good CLI cheaply: the
 - [x] Release workflow passes actionlint; owner release checklist in the RUNBOOK
 - [x] cargo gates, `pnpm build` with no warnings
 - [x] First release `meet-cli-v0.1.0` (2026-12-06): 5 targets + installers on GitHub Releases; formula in `adusingi/homebrew-tap` (copied by hand); `brew install adusingi/tap/meet` tested
-- [ ] Owner: add `HOMEBREW_TAP_TOKEN` (fine-grained, Contents read/write on `adusingi/homebrew-tap` only), then `publish-jobs = ["homebrew"]` + `dist generate` so releases update the tap by themselves
+- [x] Owner: add `HOMEBREW_TAP_TOKEN` (fine-grained, Contents read/write on `adusingi/homebrew-tap` only), then `publish-jobs = ["homebrew"]` + `dist generate` so releases update the tap by themselves
   (RUNBOOK, "Releasing the CLI")
 
 ## Result (2026-12-06, `feat/cli`)
