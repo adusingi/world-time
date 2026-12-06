@@ -65,13 +65,15 @@
   // owner sets it (docs/RUNBOOK.md, "After the cutover"). It is not a var
   // here, so the line does not live in git.
 
-  // workers.dev serves the first deploy, before the custom domain moves.
-  // Version URLs: `wrangler versions upload` on development gives
+  // Production is the custom domain (moved from the Pages project on
+  // 2026-12-06). Wrangler treats this list as the source of truth: a deploy
+  // without it would remove the domain from the Worker.
+  "routes": [{ "pattern": "meeting.mobayilo.com", "custom_domain": true }],
+  // No second public origin on workers.dev. Version URLs stay on:
+  // `wrangler versions upload` on development gives
   // https://development-meeting-mobayilo.<subdomain>.workers.dev (deploy.yml).
   // Both are set explicitly: their defaults change once `routes` exist.
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": true,
-  // No `routes` yet: meeting.mobayilo.com still points at the Pages project.
-  // Cutover step 6 in docs/RUNBOOK.md adds the custom domain here.
   "observability": { "enabled": true, "head_sampling_rate": 1 }
 }
