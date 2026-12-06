@@ -24,14 +24,12 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 installers = ["shell", "powershell", "homebrew"]
-# The formula is built for the tap adusingi/homebrew-tap (Formula/meet.rb).
-# Automatic publishing to the tap is off until this repo has the secret
-# HOMEBREW_TAP_TOKEN: then set publish-jobs = ["homebrew"] and run
-# `dist generate`. Until then, copy meet.rb from the release into the tap
-# (docs/RUNBOOK.md, "Releasing the CLI").
+# The release workflow pushes Formula/meet.rb to the tap adusingi/homebrew-tap
+# with the secret HOMEBREW_TAP_TOKEN (fine-grained, Contents read/write on the
+# tap only; set 2026-12-06, expires after 1 year).
 tap = "adusingi/homebrew-tap"
 formula = "meet"
-publish-jobs = []
+publish-jobs = ["homebrew"]
 checksum = "sha256"
 install-path = "CARGO_HOME"
 install-updater = false

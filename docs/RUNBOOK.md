@@ -130,12 +130,10 @@ The tag is `meet-cli-v<version>`: dist reads the package name from the tag, so
 One time:
 1. The tap is the existing public repo `adusingi/homebrew-tap` (it also holds
    `alignpoll`); `meet` lives in `Formula/meet.rb`.
-2. **Open:** a fine-grained token with *Contents: read and write* on that repo
-   only: `gh secret set HOMEBREW_TAP_TOKEN` in this repo. Then set
-   `publish-jobs = ["homebrew"]` in `dist-workspace.toml`, run `dist generate`,
-   and the release workflow updates the tap by itself. Until then, after each
-   release: download `meet.rb` from the release and commit it to the tap as
-   `Formula/meet.rb` (step 3 below).
+2. The secret `HOMEBREW_TAP_TOKEN` (fine-grained, *Contents: read and write*
+   on the tap only; set 2026-12-06, **expires 2027-12-06**: renew it before then
+   with `gh secret set HOMEBREW_TAP_TOKEN`). With it, the release workflow's
+   `publish-homebrew-formula` job commits `Formula/meet.rb` to the tap.
 3. The installers download from this repo's releases, so it must stay public.
 
 Each release:
@@ -144,8 +142,7 @@ Each release:
    `cargo install cargo-dist --version 0.34.0 --locked`); merge to `main`.
 2. `git tag meet-cli-v<version> main && git push origin meet-cli-v<version>`.
 3. Check: the Actions run is green; the release has 5 archives and the
-   installers; `adusingi/homebrew-tap` has `Formula/meet.rb` (copy it there
-   while publish-jobs is empty); then
+   installers; `adusingi/homebrew-tap` got a new `Formula/meet.rb` commit; then
    `brew install adusingi/tap/meet && meet --version` and
    `curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh`.
 4. A bad release: delete the GitHub release and the tag, revert the formula
