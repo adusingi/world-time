@@ -4,6 +4,7 @@
 //! tool by hand. The MCP server (`crate::mcp`) is the fourth view.
 
 mod card;
+mod cli;
 #[cfg(test)]
 mod drift;
 mod llms;
