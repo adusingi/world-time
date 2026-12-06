@@ -18,10 +18,12 @@ const DISCOVERY: [string, string][] = [
   ["/api/v1/openapi.json", "OpenAPI"],
   ["/utcp", "UTCP manual"],
   ["/.well-known/agent-card.json", "A2A agent card"],
+  ["#cli", "Command-line tool"],
 ];
 
 // The selected client follows the URL hash (/agents#cursor), so a post can
-// link straight to one client's steps.
+// link straight to one client's steps. A link on the page that changes the
+// hash (the "Command-line tool" link) also scrolls the tabs into view.
 function useHashTab(setups: ClientSetup[]): [string, (id: string) => void] {
   const read = () => {
     const id = window.location.hash.slice(1);
@@ -29,7 +31,10 @@ function useHashTab(setups: ClientSetup[]): [string, (id: string) => void] {
   };
   const [tab, setTab] = useState(read);
   useEffect(() => {
-    const onHash = () => setTab(read());
+    const onHash = () => {
+      setTab(read());
+      document.getElementById("setup-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, [setups]);
@@ -104,9 +109,9 @@ export function AgentsPage() {
                 <li key={i}>{step}</li>
               ))}
             </ol>
-            {[current.code, current.extra].map(
-              (s) => s && <CodeBlock key={s.label} code={s.text} label={s.label} title={s.title} />,
-            )}
+            {current.snippets?.map((s) => (
+              <CodeBlock key={s.label} code={s.text} label={s.label} title={s.title} wrap={s.wrap} />
+            ))}
             {current.note && <p className="mt-3 text-sm text-muted-soft">{current.note}</p>}
             <a href={current.docs} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm text-accent transition hover:text-accent-strong">
               {current.label} docs ↗
@@ -128,7 +133,7 @@ export function AgentsPage() {
           </dl>
           <p className="mt-4 text-sm text-muted">
             All times use the IANA time-zone database, so daylight-saving changes are handled. The same tools are also a REST API,
-            a UTCP manual and an A2A agent card:
+            a UTCP manual, an A2A agent card and a command-line tool:
           </p>
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {DISCOVERY.map(([path, label]) => (

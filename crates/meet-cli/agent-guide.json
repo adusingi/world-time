@@ -1,0 +1,33 @@
+{
+  "about": "What agents and people are told about the meet CLI: /llms.txt and the A2A card (crates/meet-worker/src/agents/cli.rs) and the /agents page (src/agents/clients.tsx). crates/meet-cli/tests/agent_guide.rs runs every command here.",
+  "docs": "https://github.com/adusingi/world-time/tree/main/crates/meet-cli#readme",
+  "releases": "https://github.com/adusingi/world-time/releases/latest",
+  "install": [
+    {
+      "platform": "macOS, Linux",
+      "via": "Homebrew",
+      "command": "brew install adusingi/tap/meet"
+    },
+    {
+      "platform": "macOS, Linux",
+      "via": "shell installer",
+      "command": "curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh"
+    },
+    {
+      "platform": "Windows",
+      "via": "PowerShell installer",
+      "command": "powershell -ExecutionPolicy Bypass -c \"irm https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.ps1 | iex\""
+    }
+  ],
+  "examples": [
+    "meet now Tokyo Paris \"New York\"",
+    "meet convert 15:00 --from Tokyo --to Paris \"New York\"",
+    "meet find Tokyo Paris \"New York\" --duration 30 --next-week --json"
+  ],
+  "call": "echo '{input}' | meet call {tool} --input - --json",
+  "discover": [
+    "meet --help",
+    "meet tools --json",
+    "meet utcp-manual"
+  ]
+}

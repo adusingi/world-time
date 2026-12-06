@@ -3,10 +3,12 @@
 //! Skills are the registry tools. The service speaks REST, UTCP and MCP,
 //! not the A2A message protocol, so `supportedInterfaces` is empty (it may
 //! only list real A2A endpoints) and the other interfaces are linked as
-//! optional card extensions, the hook the A2A spec gives for this.
+//! optional card extensions, the hook the A2A spec gives for this. The
+//! local `meet` CLI is one more extension, with its install commands.
 
 use serde_json::{Value, json};
 
+use super::cli::cli_guide;
 use super::{INSTRUCTIONS, SERVICE_NAME, SERVICE_VERSION, UTCP_VERSION};
 use crate::api::OPENAPI_PATH;
 use crate::mcp::PROTOCOL_VERSIONS;
@@ -32,6 +34,12 @@ pub fn agent_card(origin: &str) -> Value {
             })
         })
         .collect();
+    let cli = cli_guide();
+    let install: Vec<Value> = cli
+        .install
+        .iter()
+        .map(|i| json!({ "platform": i.platform, "via": i.via, "command": i.command }))
+        .collect();
     json!({
         "name": SERVICE_NAME,
         "description": INSTRUCTIONS,
@@ -53,6 +61,12 @@ pub fn agent_card(origin: &str) -> Value {
                 })),
                 extension("openapi", "The skills as a REST API, described by OpenAPI 3.1.", json!({
                     "url": format!("{origin}{OPENAPI_PATH}"),
+                })),
+                extension("cli", "The skills as `meet`, a local command-line program that \
+                    runs offline; `meet utcp-manual` prints a UTCP manual for it.", json!({
+                    "url": cli.docs,
+                    "releases": cli.releases,
+                    "install": install,
                 })),
             ],
         },
@@ -100,6 +114,11 @@ mod tests {
         assert_eq!(
             ext[2]["params"]["url"],
             "https://meeting.example/api/v1/openapi.json"
+        );
+        assert_eq!(ext[3]["uri"], format!("{EXTENSION_BASE}/cli/v1"));
+        assert_eq!(
+            ext[3]["params"]["install"][0]["command"],
+            "brew install adusingi/tap/meet"
         );
     }
 }

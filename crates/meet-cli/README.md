@@ -12,12 +12,14 @@ coding agents.
 ```sh
 brew install adusingi/tap/meet                       # macOS, Linux
 curl -LsSf https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.sh | sh
-powershell -c "irm https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/adusingi/world-time/releases/latest/download/meet-cli-installer.ps1 | iex"
 cargo install --locked --git https://github.com/adusingi/world-time meet-cli   # from source
 ```
 
 Release archives (macOS arm64/x86_64, Linux x86_64/arm64, Windows x86_64)
-come with SHA-256 checksums. One self-contained binary of about 6 MB: the
+come with SHA-256 checksums. `agent-guide.json` holds the install commands
+and examples that /llms.txt, the A2A card and the /agents page show;
+`tests/agent_guide.rs` runs every command in it. One self-contained binary of about 6 MB: the
 tz database and the city list are inside.
 
 ## Examples

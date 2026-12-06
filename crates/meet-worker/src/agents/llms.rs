@@ -3,6 +3,7 @@
 
 use std::fmt::Write;
 
+use super::cli::{CliGuide, cli_guide};
 use super::{AGENT_CARD_PATH, INSTRUCTIONS, LLMS_PATH, MCP_PATH, SERVICE_NAME, UTCP_PATH};
 use crate::api::OPENAPI_PATH;
 use crate::mcp::PROTOCOL_VERSIONS;
@@ -18,6 +19,7 @@ pub fn llms_txt(origin: &str) -> String {
 }
 
 fn write_guide(out: &mut String, origin: &str) -> std::fmt::Result {
+    let cli = cli_guide();
     writeln!(out, "# {SERVICE_NAME}\n")?;
     writeln!(
         out,
@@ -46,7 +48,14 @@ fn write_guide(out: &mut String, origin: &str) -> std::fmt::Result {
         out,
         "- [A2A agent card]({origin}{AGENT_CARD_PATH}): skills = the tools below."
     )?;
+    writeln!(
+        out,
+        "- [meet CLI]({}): the same tools as a local, offline command-line program. \
+         See \"Local CLI (meet)\" below.",
+        cli.releases
+    )?;
     writeln!(out, "- [This guide]({origin}{LLMS_PATH})\n")?;
+    write_cli(out, &cli)?;
     writeln!(out, "## Tools\n")?;
     for tool in &TOOLS {
         write_tool(out, tool, origin)?;
@@ -65,6 +74,41 @@ fn write_guide(out: &mut String, origin: &str) -> std::fmt::Result {
          - Request bodies up to {} KiB.",
         meet_core::MAX_SEARCH_WORK,
         crate::http::MAX_BODY_BYTES / 1024
+    )
+}
+
+fn write_cli(out: &mut String, cli: &CliGuide) -> std::fmt::Result {
+    writeln!(out, "## Local CLI (meet)\n")?;
+    writeln!(
+        out,
+        "`meet` runs the same tools on your machine, for coding agents, scripts and people. \
+         The time-zone maths and the meeting search run offline, so busy times never leave \
+         the machine, and there is no rate limit. Only `meet share`, `--online` and a city \
+         missing from the bundled list use the network (`--offline` forbids it). Places are \
+         city names or IANA zones. `--json` prints the same JSON as the API's `data`; errors \
+         go to stderr with a code, a hint and exit codes 2-5. Install:\n"
+    )?;
+    writeln!(out, "```sh")?;
+    for i in &cli.install {
+        writeln!(out, "# {} ({})\n{}", i.platform, i.via, i.command)?;
+    }
+    writeln!(out, "```\n\nExamples:\n\n```sh")?;
+    for example in &cli.examples {
+        writeln!(out, "{example}")?;
+    }
+    if let Some(tool) = crate::registry::tool("convert_time") {
+        writeln!(out, "{}", cli.call_example(tool))?;
+    }
+    writeln!(out, "```\n")?;
+    let [help, tools, utcp] = cli.discover.as_slice() else {
+        return writeln!(out);
+    };
+    writeln!(
+        out,
+        "`{help}`: every command has `--help` with examples. `{tools}`: the tools and their \
+         input schemas, for `meet call`. `{utcp}`: a UTCP manual that runs this binary. \
+         [README]({}).\n",
+        cli.docs
     )
 }
 
@@ -116,5 +160,11 @@ mod tests {
         assert!(text.contains("curl -s 'https://meeting.example/api/v1/cities?q=Kigali&count=5'"));
         assert!(text.contains("https://meeting.example/mcp"));
         assert!(!text.contains("null"));
+        assert!(text.contains("\n## Local CLI (meet)\n"));
+        let cli = cli_guide();
+        for line in cli.install.iter().map(|i| &i.command).chain(&cli.examples) {
+            assert!(text.contains(line.as_str()), "{line}");
+        }
+        assert!(text.contains("| meet call convert_time --input - --json\n"));
     }
 }
