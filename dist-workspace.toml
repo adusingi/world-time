@@ -1,0 +1,42 @@
+# cargo-dist ("dist", https://axodotdev.github.io/cargo-dist/) builds and
+# publishes the `meet` CLI (crates/meet-cli). Regenerate the workflow after
+# any change here:  dist generate   (CI checks it with `dist plan`).
+#
+# Release: push a tag `meet-cli-v<version>` (the crate version, for example
+# meet-cli-v0.1.0). dist reads the package name from the tag, so the prefix
+# must be the package name; `tag-namespace` makes only these tags trigger
+# the release workflow. Owner checklist: docs/RUNBOOK.md, "Releasing the CLI".
+
+[workspace]
+members = ["cargo:."]
+
+[dist]
+cargo-dist-version = "0.34.0"
+ci = "github"
+# Only the CLI; the other crates are libraries, the Worker and the wasm module.
+packages = ["meet-cli"]
+tag-namespace = "meet-cli"
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+]
+installers = ["shell", "powershell", "homebrew"]
+# The tap repo must exist first (owner step). The workflow pushes the
+# formula there with the HOMEBREW_TAP_TOKEN secret.
+tap = "mobayilo/homebrew-tap"
+formula = "meet"
+publish-jobs = ["homebrew"]
+checksum = "sha256"
+install-path = "CARGO_HOME"
+install-updater = false
+# Release notes come from the GitHub release; no changelog file.
+pr-run-mode = "plan"
+# Pin the workflow's actions to commits, like the other workflows
+# (actions/checkout v7.0.1, upload-artifact v7.0.2, download-artifact v8.0.2).
+[dist.github-action-commits]
+"actions/checkout" = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+"actions/upload-artifact" = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+"actions/download-artifact" = "9000827ccba6bdab643e8b6fd33ac0654aef8333"

@@ -32,3 +32,9 @@ opt-level = 3
 [profile.wasm-size]
 inherits = "release"
 opt-level = "z"
+
+# The meet CLI release build (cargo-dist, dist-workspace.toml): the release
+# profile without debug symbols.
+[profile.dist]
+inherits = "release"
+strip = "symbols"
