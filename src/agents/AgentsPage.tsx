@@ -110,7 +110,7 @@ export function AgentsPage() {
               ))}
             </ol>
             {current.snippets?.map((s) => (
-              <CodeBlock key={s.label} code={s.text} label={s.label} title={s.title} caption={s.caption} wrap={s.wrap} />
+              <CodeBlock key={s.label} code={s.text} label={s.label} title={s.title} wrap={s.wrap} />
             ))}
             {current.note && <p className="mt-3 text-sm text-muted-soft">{current.note}</p>}
             <a href={current.docs} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block text-sm text-accent transition hover:text-accent-strong">

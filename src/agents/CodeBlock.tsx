@@ -1,18 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { copyText } from "../clipboard.ts";
 
 // A code snippet with a copy button that never covers the text.
-// - With a `title` (multi-line snippets): a header row with the title and the
-//   button; the code below keeps its layout and scrolls sideways if needed.
-//   With `wrap` (a list of one-line commands), each line wraps instead, with
-//   a hanging indent so a wrapped command still reads as one, and only
-//   between words.
+// - With a `title`: a header row with the title and the button. The code
+//   below keeps its layout and scrolls sideways if needed (programs, JSON).
+//   With `wrap` (one or more one-line commands), each command wraps instead.
 // - Without (one line: a URL, a shell command): the button sits beside the
-//   text, which wraps at spaces on narrow screens. A `caption` (one-liners
-//   only) names it above the box.
-type Props = { code: string; label: string; title?: string; caption?: string; wrap?: boolean };
+//   text, which wraps.
+// Wrapped commands break only between words and after a "/" in a URL, never
+// after a "-" (world-time, --to) or inside a word; a token still wider than
+// the box scrolls sideways. A wrapped line gets a hanging indent, so it still
+// reads as one command. The breaks add no characters: selecting the text by
+// hand gives exactly the command.
+type Props = { code: string; label: string; title?: string; wrap?: boolean };
 
-export function CodeBlock({ code, label, title, caption, wrap }: Props) {
+export function CodeBlock({ code, label, title, wrap }: Props) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
@@ -51,43 +53,46 @@ export function CodeBlock({ code, label, title, caption, wrap }: Props) {
           <span className="text-xs text-muted">{title}</span>
           {button}
         </div>
-        {wrap ? (
-          <pre className={`${text} overflow-x-auto whitespace-pre-wrap px-4 py-3.5`}>
-            <code>
-              {code.split("\n").map((l, i) => (
-                <span key={i} className="block pl-[2ch] -indent-[2ch]">
-                  {/* Break only between words, never inside a flag like --to. */}
-                  {l.split(" ").map((word, j) => (
-                    <span key={j}>
-                      {j > 0 && " "}
-                      <span className="whitespace-nowrap">{word}</span>
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </code>
-          </pre>
-        ) : (
-          <pre className={`${text} overflow-x-auto px-4 py-3.5`}>
-            <code>{code}</code>
-          </pre>
-        )}
+        <pre className={`${text} overflow-x-auto px-4 py-3.5 ${wrap ? "whitespace-pre-wrap" : ""}`}>
+          <code>{wrap ? <Wrapped code={code} /> : code}</code>
+        </pre>
       </div>
     );
   }
-  const line = (
-    <div className={`${caption ? "mt-1.5" : "mt-3"} flex items-center gap-2 rounded-xl border border-line bg-panel-soft pr-2.5`}>
-      <pre className={`${text} min-w-0 flex-1 whitespace-pre-wrap py-3.5 pl-4 [overflow-wrap:anywhere]`}>
-        <code>{code}</code>
+  return (
+    <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-panel-soft pr-2.5">
+      <pre className={`${text} min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap py-3.5 pl-4`}>
+        <code>
+          <Wrapped code={code} />
+        </code>
       </pre>
       {button}
     </div>
   );
-  if (!caption) return line;
-  return (
-    <div className="mt-4">
-      <p className="text-xs text-muted">{caption}</p>
-      {line}
-    </div>
-  );
+}
+
+// Each line is a block with a hanging indent. Words are joined by plain
+// spaces (break opportunities); inside a word, the parts between "/" are
+// unbreakable and a <wbr> after each "/" is the only break.
+function Wrapped({ code }: { code: string }) {
+  return code.split("\n").map((line, i) => (
+    <span key={i} className="block pl-[2ch] -indent-[2ch]">
+      {line.split(" ").map((word, j) => (
+        <span key={j}>
+          {j > 0 && " "}
+          {slashParts(word)}
+        </span>
+      ))}
+    </span>
+  ));
+}
+
+function slashParts(word: string): ReactNode[] {
+  const parts = word.split(/(?<=\/)(?!\/)/); // "https://" stays whole
+  return parts.map((part, k) => (
+    <span key={k}>
+      <span className="whitespace-nowrap">{part}</span>
+      {k < parts.length - 1 && <wbr />}
+    </span>
+  ));
 }

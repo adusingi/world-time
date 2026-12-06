@@ -13,9 +13,9 @@ export type ClientSetup = {
   docs: string;
 };
 
-// `title` names a multi-line snippet in its header row; one-liners have none
-// and may have a `caption` above them instead. `wrap`: see CodeBlock.
-export type Snippet = { label: string; text: string; title?: string; caption?: string; wrap?: boolean };
+// `title` names a snippet in its header row; a bare one-liner has none.
+// `wrap`: commands that wrap instead of scrolling (see CodeBlock).
+export type Snippet = { label: string; text: string; title?: string; wrap?: boolean };
 
 const NAME = "meeting-mobayilo";
 const json = (v: unknown) => JSON.stringify(v, null, 2);
@@ -105,7 +105,7 @@ export function clientSetups(origin: string): ClientSetup[] {
         <>Run it yourself, or tell your coding agent to use it. {b("meet --help")} shows examples for every command.</>,
       ],
       snippets: [
-        ...cliInstall.map((i) => ({ label: `${i.via} install command`, caption: `${i.platform} · ${i.via}`, text: i.command })),
+        ...cliInstall.map((i) => ({ label: `${i.via} install command`, title: `${i.platform} · ${i.via}`, text: i.command, wrap: true })),
         { label: "CLI examples", title: "Examples", text: cliExamples.join("\n"), wrap: true },
       ],
       note: <>The search runs on your computer, without the network. Busy times stay on your machine, and there is no rate limit. {b("--json")} gives the same JSON as the API.</>,
