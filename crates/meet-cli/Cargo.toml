@@ -1,0 +1,47 @@
+[package]
+name = "meet-cli"
+version = "0.1.0"
+description = "Plan meetings across time zones from the terminal, offline"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage = "https://meeting.mobayilo.com"
+readme = "README.md"
+keywords = ["time-zones", "meetings", "cli", "agents", "utcp"]
+categories = ["command-line-utilities", "date-and-time"]
+publish = false
+# Bundled data and help snapshots only; no build script.
+include = ["src/**", "data/**", "README.md"]
+
+[[bin]]
+name = "meet"
+path = "src/main.rs"
+
+[dependencies]
+meet-core = { path = "../meet-core" }
+meet-tools = { path = "../meet-tools" }
+async-trait = "0.1"
+clap = { version = "4.6", features = ["derive", "wrap_help", "env"] }
+# The bundled city list is gzipped (pure-Rust miniz_oxide backend).
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+pollster = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
+# Pretty-prints tool output without reordering its keys (API field order).
+serde-transcode = "1.2"
+# HTTPS with ureq's defaults: rustls (aws-lc-rs, post-quantum key exchange)
+# and the Mozilla roots. No OpenSSL; the same TLS on every platform.
+ureq = "3.6"
+
+[dev-dependencies]
+assert_cmd = "2.2"
+insta = "1.49"
+predicates = "3.1"
+
+[lints]
+workspace = true
+
+# Released with cargo-dist (dist-workspace.toml) although not published to crates.io.
+[package.metadata.dist]
+dist = true

@@ -1,0 +1,29 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+Convert a local time in one place to other places (DST-correct)
+
+Usage: meet convert [OPTIONS] --from <PLACE> --to <PLACE>... <TIME>
+
+Arguments:
+  <TIME>  Local time in --from: "2026-12-07T15:00", "2026-12-07 15:00", or "15:00" (today there)
+
+Options:
+      --from <PLACE>   Where TIME is local: a city or an IANA zone
+      --to <PLACE>...  Places to convert to; comma-separated or repeated
+  -h, --help           Print help
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+Examples:
+  meet convert 15:00 --from Tokyo --to Paris "New York"
+  meet convert "2026-12-07 09:30" --from Europe/London --to Asia/Kolkata,America/Chicago
+  meet convert 2026-03-29T02:30 --from Paris --to UTC --json     (a DST gap: see "resolution")

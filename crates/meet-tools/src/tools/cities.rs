@@ -15,10 +15,8 @@ use serde_json::{Value, json};
 use url::Url;
 
 use super::required_param;
-use crate::error::ApiError;
-use crate::host::{Host, HostError};
-use crate::http::{Method, Request};
 use crate::registry::{Effects, QueryParam, Rest, RestInput, Tool};
+use crate::{ApiError, Host, HostError, Method, Query};
 
 const ENDPOINT: &str = "https://geocoding-api.open-meteo.com/v1/search";
 const CACHE_SECONDS: u32 = 24 * 60 * 60;
@@ -152,9 +150,9 @@ const PARAMS: &[QueryParam] = &[
     },
 ];
 
-fn from_query(req: &Request) -> Result<Value, ApiError> {
-    let mut input = json!({ "query": required_param(req, "q")? });
-    if let Some(count) = req.query("count") {
+fn from_query(query: &Query) -> Result<Value, ApiError> {
+    let mut input = json!({ "query": required_param(query, "q")? });
+    if let Some(count) = query.get("count") {
         let n: u32 = count
             .trim()
             .parse()
@@ -214,7 +212,7 @@ impl Tool for SearchCities {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::memory::MemoryHost;
+    use crate::memory::MemoryHost;
     use crate::tools::test_support::call;
 
     const PARIS: &str = r#"{"results":[
@@ -285,10 +283,7 @@ mod tests {
 
     #[test]
     fn query_mapping() {
-        let req = |q: &str| {
-            let url = format!("https://x.example/api/v1/cities?{q}");
-            Request::new(Method::Get, url.parse().unwrap())
-        };
+        let req = Query::parse;
         assert_eq!(
             from_query(&req("q=S%C3%A3o+Paulo&count=3")).ok(),
             Some(json!({ "query": "São Paulo", "count": 3 }))

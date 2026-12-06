@@ -1,0 +1,33 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+Search the bundled city list: name, country, IANA zone, coordinates
+
+Usage: meet cities [OPTIONS] <QUERY>...
+
+Arguments:
+  <QUERY>...  City name or its beginning, for example "Kigali" or "san fran"
+
+Options:
+      --country <COUNTRY>  Only cities in this country: ISO code ("FR") or name ("France")
+      --count <N>          Most matches to return, 1 to 20 [default: 8]
+  -h, --help               Print help
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+Matches come most populous first. Each match is a City (id, city, country, tz,
+lat, lng) that `meet call create_share_link` accepts as-is.
+
+Examples:
+  meet cities Kigali
+  meet cities san fran --count 3
+  meet cities Springfield --country US --json
+  meet cities Bombay --online

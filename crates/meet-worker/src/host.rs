@@ -1,5 +1,6 @@
-//! What the routes need from the platform: clock, KV, cached HTTP, rate
-//! limit, usage metrics and Worker variables.
+//! What the routes need from the platform: everything a tool needs
+//! ([`ToolHost`]: clock, KV, cached HTTP) plus rate limit, usage metrics and
+//! Worker variables.
 //!
 //! The Worker implements [`Host`] over the Workers runtime (`glue.rs`); tests
 //! use an in-memory host. Implementations log the detail of a failure
@@ -7,38 +8,15 @@
 //! response.
 
 use async_trait::async_trait;
-use meet_core::jiff::Timestamp;
+
+pub use meet_tools::{Host as ToolHost, HostError};
 
 use crate::metrics::DataPoint;
 
-/// A platform failure. The detail was already logged by the host.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostError {
-    /// The KV store failed.
-    Storage,
-    /// An upstream HTTP service failed or sent a non-2xx status.
-    Upstream,
-}
-
 /// The platform services one request may use. Single-threaded, like a Worker.
+/// A `&dyn Host` is a `&dyn ToolHost` too, so tools run on it unchanged.
 #[async_trait(?Send)]
-pub trait Host {
-    /// The current instant.
-    fn now(&self) -> Timestamp;
-
-    /// The public origin of this request, for example `https://meeting.mobayilo.com`.
-    fn origin(&self) -> String;
-
-    /// Read a short-link value from the `SHARE_LINKS` KV namespace.
-    async fn kv_get(&self, key: &str) -> Result<Option<String>, HostError>;
-
-    /// Write a short-link value to the `SHARE_LINKS` KV namespace (no expiry).
-    async fn kv_put(&self, key: &str, value: &str) -> Result<(), HostError>;
-
-    /// `GET` a URL and return its body as text, served from the edge cache
-    /// when a copy younger than `ttl_seconds` exists.
-    async fn fetch_cached(&self, url: &str, ttl_seconds: u32) -> Result<String, HostError>;
-
+pub trait Host: ToolHost {
     /// Count one API call for `key`; false when the caller is over the limit.
     async fn rate_limit(&self, key: &str) -> Result<bool, HostError>;
 
@@ -61,7 +39,9 @@ pub(crate) mod memory {
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
 
-    use super::{DataPoint, Host, HostError, Timestamp, async_trait};
+    use meet_core::jiff::Timestamp;
+
+    use super::{DataPoint, Host, HostError, ToolHost, async_trait};
 
     /// KV in a map, canned HTTP bodies, a fixed clock, a call budget,
     /// recorded data points and Worker variables.
@@ -80,7 +60,7 @@ pub(crate) mod memory {
     }
 
     #[async_trait(?Send)]
-    impl Host for MemoryHost {
+    impl ToolHost for MemoryHost {
         fn now(&self) -> Timestamp {
             "2026-12-07T00:00:00Z"
                 .parse()
@@ -110,7 +90,10 @@ pub(crate) mod memory {
             self.fetched.borrow_mut().push(url.into());
             self.http.get(url).cloned().ok_or(HostError::Upstream)
         }
+    }
 
+    #[async_trait(?Send)]
+    impl Host for MemoryHost {
         async fn rate_limit(&self, _key: &str) -> Result<bool, HostError> {
             match self.calls_left.get() {
                 None => Ok(true),

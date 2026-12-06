@@ -1,0 +1,29 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+Create a short meeting.mobayilo.com link showing some cities (calls the API: network)
+
+Usage: meet share [OPTIONS] <CITY>...
+
+Arguments:
+  <CITY>...  Cities to show, source city first; comma-separated or repeated
+
+Options:
+  -h, --help  Print help
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+This calls the production API (POST https://meeting.mobayilo.com/api/v1/share-links,
+or --api-url). The same cities always give the same link.
+
+Examples:
+  meet share Tokyo Paris "New York"
+  meet share "Paris, FR" Kigali --json

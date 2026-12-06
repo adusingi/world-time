@@ -2,10 +2,8 @@
 
 use meet_core::{FindMeetingTimesRequest, FindMeetingTimesResponse, find_meeting_times};
 
-use crate::error::ApiError;
-use crate::host::Host;
-use crate::http::Method;
 use crate::registry::{Rest, RestInput, Tool};
+use crate::{ApiError, Host, Method};
 
 /// The `find_meeting_times` tool.
 pub struct FindMeetingTimes;
@@ -44,7 +42,7 @@ impl Tool for FindMeetingTimes {
 mod tests {
     use serde_json::json;
 
-    use crate::host::memory::MemoryHost;
+    use crate::memory::MemoryHost;
     use crate::tools::test_support::call;
 
     #[test]

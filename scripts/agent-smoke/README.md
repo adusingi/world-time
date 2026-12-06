@@ -22,6 +22,21 @@ Note: python-utcp refuses a manual from a remote origin whose tool URLs are
 on loopback, and allows plain `http://` only for localhost. The manual
 always points at the origin it was fetched from, so both cases work.
 
+## UTCP `cli` manual of the `meet` CLI (python-utcp)
+
+No server: `utcp_cli_smoke.py` runs `meet utcp-manual`, validates the manual
+with python-utcp, registers it (a `file` manual whose tools use the `cli`
+protocol) and calls `get_current_time`, `search_cities` (Kigali) and
+`find_meeting_times` through the binary. It also checks that shell
+characters in an argument stay data (`invalid_json`, no command runs). CI
+runs it on Linux.
+
+```sh
+cargo build --release -p meet-cli
+uv run scripts/agent-smoke/utcp_cli_smoke.py target/release/meet
+# manual valid: 1.0.1 5 tools … OK
+```
+
 ## MCP (official TypeScript SDK, v2)
 
 `mcp_sdk_smoke.mjs` uses `@modelcontextprotocol/client` (a devDependency)

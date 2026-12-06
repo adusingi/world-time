@@ -1,0 +1,23 @@
+---
+source: crates/meet-cli/tests/help.rs
+expression: text
+---
+List the tools `meet call` runs, with their JSON schemas (--json)
+
+Usage: meet tools [OPTIONS]
+
+Options:
+  -h, --help  Print help
+
+Global options:
+      --json           Print the result as JSON (the same JSON as the API's `data`); errors go to
+                       stderr as JSON
+      --offline        Never use the network: city names come only from the bundled list
+      --online         Look city names up on Open-Meteo first (default: bundled list, then
+                       Open-Meteo when nothing matches)
+      --api-url <URL>  The meeting.mobayilo.com API that `share` calls [env: MEET_API_URL] [default:
+                       https://meeting.mobayilo.com]
+
+Examples:
+  meet tools
+  meet tools --json | jq '.[] | .name'

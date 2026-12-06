@@ -10,9 +10,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_json::value::RawValue;
 
-use crate::error::ApiError;
-use crate::host::Host;
-use crate::http::{Method, Request};
+use crate::{ApiError, Host, Method, Query};
 
 /// A tool call in progress: a boxed, single-threaded future (Workers run on
 /// one thread) of the output JSON, serialized once in struct field order.
@@ -98,7 +96,7 @@ pub enum RestInput {
         /// The parameters, for OpenAPI.
         params: &'static [QueryParam],
         /// Map the request's query string to the tool input JSON.
-        build: fn(&Request) -> Result<Value, ApiError>,
+        build: fn(&Query) -> Result<Value, ApiError>,
     },
 }
 

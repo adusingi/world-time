@@ -11,7 +11,8 @@ static app and the server routes: `/geo`, short share links (`/api/share`,
 `/s/:id`, Workers KV), the REST API `/api/v1/*` and the agent surface (`/mcp`,
 `/utcp`, `/.well-known/agent-card.json`, `/llms.txt`). City search and weather
 come straight from the browser (keyless Open-Meteo); preferences live in
-`localStorage`. GitHub Actions builds and deploys.
+`localStorage`. GitHub Actions builds and deploys. The same tool registry
+(`crates/meet-tools`) drives `meet`, an offline CLI (`crates/meet-cli`).
 
 ---
 
@@ -22,13 +23,13 @@ world-time/
 ├── index.html                 # Vite HTML entry; mounts #root
 ├── package.json               # Scripts + deps (pnpm, type: module)
 ├── pnpm-lock.yaml             # Lockfile (source of truth for installs)
-├── Cargo.toml / Cargo.lock    # Rust workspace: crates/meet-core, meet-wasm, meet-worker
+├── Cargo.toml / Cargo.lock    # Rust workspace: crates/* (5 crates)
 ├── tsconfig.json              # TypeScript strict config (bundler resolution)
 ├── vite.config.ts             # Vite: React + Tailwind, wasm preload, chunks
 ├── wrangler.jsonc             # The Cloudflare Worker (crates/meet-worker)
-├── .github/                   # CI (ci.yml), deploy (deploy.yml), setup action
-├── crates/                    # meet-core (domain), meet-wasm (browser), meet-worker
-├── scripts/                   # build-wasm, dev-full + worker-proxy (local dev), agent-smoke/
+├── .github/                   # CI, deploy, CLI release (cargo-dist), setup action
+├── crates/                    # meet-core, meet-tools (tool registry), meet-wasm, meet-worker, meet-cli
+├── scripts/                   # build-wasm, dev-full + worker-proxy (local dev), agent-smoke/, cli-data/
 ├── fixtures/                  # Golden JSON from the old TS code (meet-core tests)
 ├── README.md                  # Overview, getting started, agent endpoints
 ├── NOTES.md, docs/            # Design log; PRD, PLANNING, RUNBOOK, TASKS, rust-agent/
@@ -66,6 +67,7 @@ the Rust code. The browser also calls Open-Meteo directly.
 graph TD
   User([Browser])
   Agent([AI agent / MCP or UTCP client])
+  CLI([meet CLI: meet-tools + meet-core, offline])
 
   subgraph CF["Cloudflare Worker meeting-mobayilo (wrangler.jsonc)"]
     ASSETS[Static assets: dist/ — SPA fallback]
@@ -86,6 +88,7 @@ graph TD
   User -->|"/geo, /api/share, /s/:id"| RW
   Agent -->|"/mcp, /utcp, /api/v1/*, agent card, llms.txt"| RW
   ASSETS --> SPA
+  CLI -->|"meet share: POST /api/v1/share-links"| RW
   RW <-->|SHARE_LINKS| KV[(Workers KV)]
   RW -->|API_RATE_LIMITER| RL[(Rate limiting binding)]
   RW -->|"search_cities (edge-cached)"| OM1
@@ -126,11 +129,16 @@ Two deployables share one Rust core: the React app (static assets) and the Worke
 | Component | Purpose | Entry file |
 |---|---|---|
 | **Router** | Routes in `run_worker_first` reach Rust; the rest is static assets with SPA fallback. `glue.rs` is the only wasm32-only code (Request, KV, Cache, fetch, rate limiter behind a `Host` trait); everything else is tested natively. | `router.rs`, `glue.rs`, `host.rs` |
-| **Legacy routes** | `/geo` (edge geolocation from `request.cf`), `POST /api/share`, `GET /s/:id`: the old Pages Functions' shapes, byte-identical short-link ids. | `legacy.rs`, `shortlinks.rs` |
-| **Tool registry** | Each tool is defined once (name, agent description, schemas via `schemars`, handler): `find_meeting_times`, `convert_time`, `search_cities`, `get_current_time`, `create_share_link`. | `registry/`, `tools/` |
+| **Legacy routes** | `/geo` (edge geolocation from `request.cf`), `POST /api/share`, `GET /s/:id`: the old Pages Functions' shapes, byte-identical short-link ids. | `legacy.rs`, `meet-tools/src/shortlinks.rs` |
+| **Tool registry** | Each tool is defined once (name, agent description, schemas via `schemars`, handler): `find_meeting_times`, `convert_time`, `search_cities`, `get_current_time`, `create_share_link`. Crate `meet-tools` (no Workers deps; runtime behind its `Host` trait), shared with the CLI. | `crates/meet-tools` |
 | **REST API** | `/api/v1/*`: `{success, data}` / `{success, error:{code,message}}` envelope, CORS `*`, OpenAPI 3.1 at `/api/v1/openapi.json`. | `api.rs`, `openapi.rs` |
 | **Agent surface** | `/mcp` (MCP Streamable HTTP, stateless, eras 2026-07-28 and 2025-11-25/06-18/03-26), `/utcp` (UTCP 1.0 manual), `/.well-known/agent-card.json` (A2A 1.0), `/llms.txt`. All are views of the registry; a drift test keeps them equal. | `mcp/`, `agents/` |
 | **Distribution & metrics** | One Analytics Engine data point per tool call (`metrics/`, §7); `/.well-known/mcp-registry-auth` for the MCP Registry (`server.json`). The app's `/agents` page ("Use with your AI", `src/agents/`) shows humans how to connect each client. | `metrics/`, `mcp_registry.rs` |
+
+**CLI (`crates/meet-cli`, see its README):** `meet` (clap). `now`, `convert`, `find`,
+`cities`, `share` build a tool input and run it through the registry with a native
+`Host` (clock, ureq over rustls); `call`, `tools`, `utcp-manual` expose the registry.
+Cities come from a bundled GeoNames list (CC BY 4.0); only `share` calls the API.
 
 **Technologies:** React 19, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 4,
 `react-globe.gl` 2.x (Three.js / WebGL); Rust 2024 edition, `jiff` (bundled
@@ -184,7 +192,8 @@ One Cloudflare Worker (`meeting-mobayilo`, `wrangler.jsonc`) with static assets,
 built and deployed by GitHub Actions (`main` → production, `development` →
 preview version). Bindings: KV `SHARE_LINKS`, rate limit `API_RATE_LIMITER`,
 Analytics Engine `USAGE`. Build, CI/CD, domain, monitoring, rollback and bundle
-sizes: **`docs/DEPLOYMENT.md`**. Steps to run: `docs/RUNBOOK.md`.
+sizes: **`docs/DEPLOYMENT.md`**. Steps to run: `docs/RUNBOOK.md`. The `meet` CLI
+ships on tags `meet-cli-v*` (cargo-dist: archives, installers, Homebrew tap).
 
 ---
 
@@ -238,11 +247,12 @@ version and `worker-build` 0.9. `pnpm dev:full`: `wrangler dev` + Vite (open
 **Testing:** the domain logic is tested in Rust (`cargo test`: unit tests, golden
 fixtures from the old TS code in `fixtures/`, property tests; `meet-wasm` checks
 its TS types; the Worker is tested natively against an in-memory `Host`,
-including a drift test across MCP, UTCP, OpenAPI and the agent card). Gate (CI
+including a drift test across MCP, UTCP, OpenAPI and the agent card; the CLI
+has process tests and `--help` snapshots on Linux, macOS, Windows). Gate (CI
 runs it): `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`
 (native and wasm32), `cargo test`, `pnpm build` without warnings,
 `wrangler deploy --dry-run`. Real agent clients: `pnpm smoke:mcp` (official MCP
-TypeScript SDK) and `uv run scripts/agent-smoke/utcp_smoke.py` (python-utcp).
+TypeScript SDK), `utcp_smoke.py` and `utcp_cli_smoke.py` (python-utcp, `uv run`).
 The React UI has no automated tests; it is checked in a headless browser.
 
 **Code quality:** TypeScript strict (`noUnusedLocals`, `noUnusedParameters`,
@@ -260,8 +270,8 @@ clippy `unwrap_used`/`expect_used` warn). Files stay under ~300 lines.
 - **Open items (`NOTES.md`):** a link to one converted time (`?from=&t=`); a
   larger/fuzzy city DB; UI working hours are fixed at 09:00–17:00 (the API's
   `find_meeting_times` already takes per-person hours and busy times).
-- **Previews:** `wrangler preview` (per-branch previews with their own bindings)
-  could replace the shared-binding Version URL of `development`.
+- **Previews:** `wrangler preview` (per-branch, own bindings) could replace the
+  shared-binding Version URL of `development`.
 
 ---
 
@@ -273,7 +283,7 @@ clippy `unwrap_used`/`expect_used` warn). Files stay under ~300 lines.
 | **Target city** | A city compared against the source; shown on the globe (arc) and timeline. |
 | **Row** | Derived per-city record in `useConverter`: `{ city, fmt, diff, isSource }`. The unit both columns render. |
 | **Instant** | An absolute point in time (JS `Date`, RFC 3339 in the API), as opposed to a wall-clock time in a zone. |
-| **Tool** | One agent-callable operation in the Worker's registry, exposed as REST, MCP, UTCP and an A2A skill. |
+| **Tool** | One agent-callable operation in the registry (`meet-tools`), exposed as REST, MCP, UTCP, an A2A skill and a `meet` command. |
 | **Wall-clock time** | A local clock reading in a given timezone (e.g. "09:00 in Tokyo"), independent of any UTC offset. |
 | **IANA tz** | Timezone identifier like `Asia/Tokyo` / `Africa/Dakar`; DST handled by `jiff` with a bundled tz database. |
 | **Diff** | Whole-hour offset of a city from the source at the selected instant (e.g. Paris `-7h`). |
@@ -285,7 +295,6 @@ clippy `unwrap_used`/`expect_used` warn). Files stay under ~300 lines.
 
 ## 11. PROJECT IDENTIFICATION
 
-- **Project name:** world-time (Cloudflare Worker: `meeting-mobayilo`)
-- **Repository:** https://github.com/adusingi/world-time.git
+- **Project name:** world-time (Worker `meeting-mobayilo`) · https://github.com/adusingi/world-time.git
 - **Primary contact:** adusingi · aimabled@gmail.com (git author)
-- **Date of last update:** 2026-12-06 (ticket 06: usage metrics, MCP Registry, /agents)
+- **Date of last update:** 2026-12-06 (ticket 07: `meet-tools` registry crate, `meet` CLI)

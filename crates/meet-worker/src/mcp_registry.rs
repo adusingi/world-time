@@ -31,7 +31,7 @@ pub fn auth(host: &dyn Host, req: &Request) -> Option<Response> {
         return None;
     }
     if req.method != Method::Get {
-        return Some(Response::empty(405).header("allow", "GET"));
+        return Some(Response::empty(405).header("allow", Method::Get.allow()));
     }
     let value = host
         .var(AUTH_VAR)

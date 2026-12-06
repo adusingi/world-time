@@ -3,7 +3,7 @@ type: Map
 title: "Map: Rust core + agent-ready world-time"
 description: Why and how world-time moves its logic to Rust and becomes callable by agents, with decisions, architecture and ticket order.
 tags: [rust, wasm, cloudflare-workers, mcp, utcp, a2a, agents]
-timestamp: 2026-12-06T08:42:22+09:00
+timestamp: 2026-12-06T10:54:44+09:00
 ---
 
 # Map: Rust core + agent-ready world-time
@@ -11,11 +11,11 @@ timestamp: 2026-12-06T08:42:22+09:00
 ## Status (2026-12-06)
 
 - Tickets 01–04: done and merged into `development`.
-- Ticket 05: local part done on `chore/ci-cutover` (CI, root Worker config, docs);
-  `blocked-on-owner` for the cutover. Production is still the Pages project.
-- Ticket 06: local part done on `feat/distribution-metrics`; `blocked-on-owner` for
-  publishing, submissions and posts (after the cutover).
-- Owner steps, in order: `docs/RUNBOOK.md` → "Cutover" (0–8) and "Rollback".
+- Ticket 05: done; the cutover to the Rust Worker happened on 2026-12-06
+  (steps: `docs/CUTOVER.md`; rollback: `docs/RUNBOOK.md`).
+- Ticket 06: local part done; `blocked-on-owner` for publishing, submissions and posts.
+- Ticket 07: local part done on `feat/cli`; `blocked-on-owner` for the first CLI
+  release (`docs/RUNBOOK.md` → "Releasing the CLI").
 
 ## Thesis
 
@@ -32,7 +32,7 @@ all logic runs only in the browser.
 | D2 | **The React UI stays.** It calls `meet-core` through WASM. Presentation (Intl formatting, SVG dial, Three.js globe) stays in TS. | The UI has no agent value; a Rust UI rewrite is cost without benefit. |
 | D3 | **Hosting: one Cloudflare Worker in Rust** (`workers-rs`) with static assets. Replaces the Pages project and its 3 JS functions. | Keeps KV, edge geo and the zero-ops model. |
 | D4 | **Agent protocols: REST is the real interface; UTCP + OpenAPI + MCP + A2A card + llms.txt describe it.** UTCP agents read `/utcp` and call REST directly; MCP (Streamable HTTP, stateless) is a thin adapter over the same handlers. | UTCP is the simple path (no protocol server). MCP is what Claude, ChatGPT and Cursor speak. The A2A card is how agents find other agents. |
-| D7 | **One tool registry in Rust** (owner, 2026-12-06). Each tool is defined once: name, agent-facing description, input/output schema (from serde via `schemars`), handler. The UTCP manual, OpenAPI, MCP `tools/list` and A2A skills are all generated from it. | The four descriptions cannot drift apart. |
+| D7 | **One tool registry in Rust** (owner, 2026-12-06). Each tool is defined once: name, agent-facing description, input/output schema (from serde via `schemars`), handler. The UTCP manual, OpenAPI, MCP `tools/list`, A2A skills and the `meet` CLI commands (ticket 07, crate `meet-tools`) are all generated from it. | The four descriptions cannot drift apart. |
 | D5 | **Time zones: the `jiff` crate with a bundled tzdb.** | DST-correct, works in WASM and native, no system tz needed. |
 | D6 | **Old share links must keep working.** Same KV namespace, byte-identical ids (SHA-256 → base62) and `m` wire format. | Links already shared in the wild. |
 
@@ -41,10 +41,12 @@ all logic runs only in the browser.
 ```
 Cargo workspace (repo root)
   crates/meet-core     pure Rust: tz maths, best-time search, share-link format, City
+  crates/meet-tools    the tool registry (D7): tools, schemas, the Host trait; no Workers deps
   crates/meet-wasm     wasm-bindgen wrapper of meet-core  -> imported by src/ (React)
   crates/meet-worker   workers-rs Worker: static assets (dist/), /geo, /api/share, /s/:id,
                        /api/v1/*, /utcp, /mcp, /.well-known/agent-card.json, /llms.txt
-                       (all agent descriptions generated from one tool registry, D7)
+                       (all agent descriptions generated from meet-tools, D7)
+  crates/meet-cli      the native `meet` CLI on meet-tools (ticket 07), offline city list
 fixtures/              golden JSON produced from the current TS behaviour
 ```
 

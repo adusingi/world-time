@@ -2,8 +2,16 @@
 //!
 //! The wrangler config sends only `/api/*`, `/geo`, `/s/*`, `/mcp`, `/utcp`,
 //! `/llms.txt`, `/.well-known/agent-card.json` and
-//! `/.well-known/mcp-registry-auth` to the Worker before assets (`run_worker_first`); other paths reach it only when no
-//! asset matches, and then go back to the assets for the SPA fallback.
+//! `/.well-known/mcp-registry-auth` to the Worker before assets (`run_worker_first`).
+//! Because that list exists (static routing), the assets answer every other
+//! path themselves and never invoke the Worker: a missing file such as
+//! `/favicon.png` gets the SPA's `index.html` (200, `text/html`). So every
+//! file that clients ask for by convention must exist in `public/`
+//! (`/favicon.ico`, tested below). Should another path reach the Worker, it
+//! goes back to the assets.
+//!
+//! `HEAD` is `GET` without a body on every Worker route (RFC 9110, 9.3.2):
+//! link unfurlers check `/s/:id` with `HEAD` before they fetch it.
 
 use crate::host::Host;
 use crate::http::{Method, Reply, Request, Response};
@@ -12,6 +20,20 @@ use crate::{agents, api, mcp, mcp_registry};
 
 /// Decide what to do with `req`.
 pub async fn handle(host: &dyn Host, req: &Request) -> Reply {
+    if req.method != Method::Head {
+        return route(host, req).await;
+    }
+    let get = Request {
+        method: Method::Get,
+        ..req.clone()
+    };
+    match route(host, &get).await {
+        Reply::Respond(res) => Reply::Respond(res.with_body(Vec::new())),
+        Reply::Assets => Reply::Assets,
+    }
+}
+
+async fn route(host: &dyn Host, req: &Request) -> Reply {
     let path = req.url.path();
     if path == api::PREFIX || path.starts_with("/api/v1/") {
         return Reply::Respond(api::handle(host, req).await);
@@ -42,9 +64,9 @@ pub async fn handle(host: &dyn Host, req: &Request) -> Reply {
     Reply::Respond(res)
 }
 
-/// `Some(405)` unless the request uses `method`.
+/// `Some(405)` unless the request uses `method` (a `GET` route also answers `HEAD`).
 fn only(req: &Request, method: Method) -> Option<Response> {
-    (req.method != method).then(|| Response::empty(405).header("allow", method.as_str()))
+    (req.method != method).then(|| Response::empty(405).header("allow", method.allow()))
 }
 
 /// The `:id` of `/s/:id` (one non-empty path segment).
@@ -106,5 +128,59 @@ mod tests {
         ] {
             assert_eq!(reply(Method::Get, asset), Reply::Assets, "{asset}");
         }
+    }
+
+    /// Browsers, crawlers and link unfurlers fetch `/favicon.ico` whatever
+    /// the page links; without the file the SPA fallback answers with HTML.
+    #[test]
+    fn favicon_ico_is_a_real_icon() {
+        let ico = include_bytes!("../../../public/favicon.ico");
+        assert_eq!(&ico[..4], [0, 0, 1, 0], "ICO header");
+        assert!(ico[4] >= 1, "at least one image");
+        assert_eq!(reply(Method::Get, "/favicon.ico"), Reply::Assets);
+    }
+
+    fn response(r: Reply) -> Response {
+        match r {
+            Reply::Respond(res) => res,
+            Reply::Assets => Response::empty(0),
+        }
+    }
+
+    #[test]
+    fn head_is_get_without_a_body() {
+        let host = MemoryHost::default();
+        let value = "Tokyo_Japan_Asia%2FTokyo_35.6895_139.6917";
+        host.kv.borrow_mut().insert("gSABXdW".into(), value.into());
+        let send = |method, path: &str| {
+            let url = format!("https://meeting.example{path}").parse().unwrap();
+            response(pollster::block_on(handle(
+                &host,
+                &Request::new(method, url),
+            )))
+        };
+        let paths = [
+            "/s/gSABXdW",
+            "/s/zzzzzzz",
+            "/geo",
+            "/utcp",
+            "/api/v1/time?tz=UTC",
+        ];
+        for path in paths {
+            let (get, head) = (send(Method::Get, path), send(Method::Head, path));
+            assert!(!get.body.is_empty() || get.status == 302, "{path}");
+            assert!(head.body.is_empty(), "{path}");
+            assert_eq!((head.status, &head.headers), (get.status, &get.headers));
+        }
+        let hit = send(Method::Head, "/s/gSABXdW");
+        assert_eq!(hit.status, 302);
+        assert_eq!(
+            hit.header_value("location"),
+            Some(format!("https://meeting.example/?m={value}").as_str())
+        );
+        let not_allowed = send(Method::Post, "/s/gSABXdW");
+        assert_eq!(not_allowed.header_value("allow"), Some("GET, HEAD"));
+        assert_eq!(send(Method::Head, "/mcp").status, 405);
+        assert_eq!(reply(Method::Head, "/planner"), Reply::Assets);
     }
 }

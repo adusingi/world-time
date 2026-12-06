@@ -4,11 +4,9 @@ use meet_core::{City, encode_share_value, is_valid_share_value};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::error::ApiError;
-use crate::host::Host;
-use crate::http::Method;
 use crate::registry::{Effects, Rest, RestInput, Tool};
 use crate::shortlinks::save_link;
+use crate::{ApiError, Host, Method};
 
 /// Most cities in one link.
 const MAX_CITIES: usize = 50;
@@ -99,7 +97,7 @@ impl Tool for CreateShareLink {
 mod tests {
     use serde_json::json;
 
-    use crate::host::memory::MemoryHost;
+    use crate::memory::MemoryHost;
     use crate::tools::test_support::call;
 
     #[test]

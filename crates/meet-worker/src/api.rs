@@ -8,7 +8,7 @@
 
 use serde_json::Value;
 
-use crate::error::{ApiError, success};
+use crate::error::{ApiError, IntoResponse, success};
 use crate::host::Host;
 use crate::http::{MAX_BODY_BYTES, Method, Request, Response};
 use crate::metrics::{Interface, Timer, UTCP_HEADER, Usage};
@@ -79,7 +79,7 @@ pub fn route(path: &str) -> Option<&'static ToolDef> {
 
 fn tool_input(tool: &ToolDef, req: &Request) -> Result<Value, ApiError> {
     match tool.rest.input {
-        RestInput::Query { build, .. } => build(req),
+        RestInput::Query { build, .. } => build(&req.query()),
         RestInput::JsonBody => {
             if req.body.len() > MAX_BODY_BYTES {
                 return Err(ApiError::too_large(MAX_BODY_BYTES));
@@ -92,7 +92,7 @@ fn tool_input(tool: &ToolDef, req: &Request) -> Result<Value, ApiError> {
 fn not_allowed(allowed: Method) -> Response {
     ApiError::method_not_allowed(allowed.as_str())
         .into_response()
-        .header("allow", format!("{}, OPTIONS", allowed.as_str()))
+        .header("allow", format!("{}, OPTIONS", allowed.allow()))
 }
 
 fn preflight() -> Response {

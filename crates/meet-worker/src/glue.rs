@@ -11,7 +11,7 @@ use worker::{
     console_error, event,
 };
 
-use crate::host::{Host, HostError};
+use crate::host::{Host, HostError, ToolHost};
 use crate::http::{self, Geo, Method, Reply};
 use crate::metrics::DataPoint;
 use crate::router;
@@ -107,7 +107,7 @@ fn fail(kind: HostError, what: &str, err: &dyn std::fmt::Display) -> HostError {
 }
 
 #[async_trait(?Send)]
-impl Host for WorkerHost<'_> {
+impl ToolHost for WorkerHost<'_> {
     fn now(&self) -> Timestamp {
         // Whole seconds: agents do not need milliseconds. ms since 1970 fit in i64.
         #[allow(clippy::cast_possible_truncation)]
@@ -179,7 +179,10 @@ impl Host for WorkerHost<'_> {
         }
         Ok(text)
     }
+}
 
+#[async_trait(?Send)]
+impl Host for WorkerHost<'_> {
     async fn rate_limit(&self, key: &str) -> Result<bool, HostError> {
         let limiter = self
             .env

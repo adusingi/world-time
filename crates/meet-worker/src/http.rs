@@ -7,47 +7,14 @@
 use serde::Serialize;
 use url::Url;
 
+/// The HTTP methods the Worker routes on, and the query string of a `GET`
+/// call (shared with the tool registry).
+pub use meet_tools::{Method, Query};
+
 /// Largest request body the API and MCP routes accept (256 KiB). Parsing
 /// JSON costs CPU (about 6 ms per MiB in a Worker), and the Free plan allows
 /// 10 ms per request; the largest real request is far smaller.
 pub const MAX_BODY_BYTES: usize = 256 * 1024;
-
-/// The HTTP methods the Worker routes on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Method {
-    /// `GET`
-    Get,
-    /// `POST`
-    Post,
-    /// `OPTIONS` (CORS preflight)
-    Options,
-    /// Anything else.
-    Other,
-}
-
-impl Method {
-    /// Parse a method name (case-sensitive, as HTTP defines it).
-    #[must_use]
-    pub fn parse(name: &str) -> Self {
-        match name {
-            "GET" => Self::Get,
-            "POST" => Self::Post,
-            "OPTIONS" => Self::Options,
-            _ => Self::Other,
-        }
-    }
-
-    /// The method name, for the `Allow` header and OpenAPI.
-    #[must_use]
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Get => "GET",
-            Self::Post => "POST",
-            Self::Options => "OPTIONS",
-            Self::Other => "OTHER",
-        }
-    }
-}
 
 /// Edge geolocation of the client (`request.cf`), as raw strings.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -112,23 +79,10 @@ impl Request {
         self
     }
 
-    /// The first value of query parameter `name`.
+    /// The decoded query parameters, the input of a `GET` tool binding.
     #[must_use]
-    pub fn query(&self, name: &str) -> Option<String> {
-        self.url
-            .query_pairs()
-            .find(|(k, _)| k == name)
-            .map(|(_, v)| v.into_owned())
-    }
-
-    /// Every value of query parameter `name`, in order.
-    #[must_use]
-    pub fn query_all(&self, name: &str) -> Vec<String> {
-        self.url
-            .query_pairs()
-            .filter(|(k, _)| k == name)
-            .map(|(_, v)| v.into_owned())
-            .collect()
+    pub fn query(&self) -> Query {
+        Query::parse(self.url.query().unwrap_or_default())
     }
 }
 

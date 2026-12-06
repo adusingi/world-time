@@ -4,10 +4,8 @@ use meet_core::{ConvertTimeRequest, ConvertTimeResponse, convert_time};
 use serde_json::{Value, json};
 
 use super::{list_param, required_param};
-use crate::error::ApiError;
-use crate::host::Host;
-use crate::http::{Method, Request};
 use crate::registry::{QueryParam, Rest, RestInput, Tool};
+use crate::{ApiError, Host, Method, Query};
 
 /// The `convert_time` tool.
 pub struct ConvertTime;
@@ -33,15 +31,15 @@ const PARAMS: &[QueryParam] = &[
     },
 ];
 
-fn from_query(req: &Request) -> Result<Value, ApiError> {
-    let to = list_param(req, "to");
+fn from_query(query: &Query) -> Result<Value, ApiError> {
+    let to = list_param(query, "to");
     if to.is_empty() {
         return Err(ApiError::invalid("Query parameter \"to\" is required"));
     }
     Ok(json!({
-        "from_tz": required_param(req, "from")?,
+        "from_tz": required_param(query, "from")?,
         "to_tzs": to,
-        "local_time": required_param(req, "at")?,
+        "local_time": required_param(query, "at")?,
     }))
 }
 
@@ -75,15 +73,11 @@ impl Tool for ConvertTime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::memory::MemoryHost;
+    use crate::memory::MemoryHost;
     use crate::tools::test_support::call;
 
     fn query(q: &str) -> Result<Value, ApiError> {
-        let url = format!("https://x.example/api/v1/convert?{q}");
-        from_query(&Request::new(
-            Method::Get,
-            url.parse().map_err(|_| ApiError::internal())?,
-        ))
+        from_query(&Query::parse(q))
     }
 
     #[test]

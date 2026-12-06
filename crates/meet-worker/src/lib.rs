@@ -4,7 +4,8 @@
 //! - The old Pages Functions, same behaviour: `GET /geo`, `POST /api/share`,
 //!   `GET /s/:id` ([`legacy`], [`shortlinks`]).
 //! - The agent REST API under `/api/v1` ([`api`]), a view of the tool
-//!   registry ([`registry`], [`tools`]), described by OpenAPI ([`openapi`]).
+//!   registry ([`registry`], [`tools`], from the `meet-tools` crate, which
+//!   the `meet` CLI shares), described by OpenAPI ([`openapi`]).
 //! - The agent surface, further views of the registry: the MCP server
 //!   ([`mcp`]) and the UTCP manual, A2A agent card and `llms.txt` ([`agents`]).
 //! - Usage metrics: one Analytics Engine data point per tool call, no
@@ -28,10 +29,9 @@ pub mod mcp;
 pub mod mcp_registry;
 pub mod metrics;
 pub mod openapi;
-pub mod registry;
 pub mod router;
-pub mod shortlinks;
-pub mod tools;
+
+pub use meet_tools::{registry, shortlinks, tools};
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
