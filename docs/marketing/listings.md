@@ -3,10 +3,21 @@ type: Listing Copy
 title: Directory listing texts (MCP Registry, Smithery, PulseMCP, mcp.so, Glama, UTCP)
 description: Ready-to-paste texts and submission steps for each MCP and UTCP directory; the owner submits after the cutover.
 tags: [marketing, mcp, utcp, directories]
-timestamp: 2026-12-06T08:40:38+09:00
+timestamp: 2026-12-06T10:57:08+09:00
 ---
 
 # Directory listings
+
+## Status (2026-12-06)
+
+| Directory | Status |
+|---|---|
+| Official MCP Registry | **Listed**: `com.mobayilo/meeting` 0.1.0, active (DNS proof on mobayilo.com) |
+| UTCP provider list | **PR open**: universal-tool-calling-protocol/utcp-specification#72 |
+| Smithery | **Closed to submissions.** Since 2026-10-31 it has no accounts; it is a curated directory run by Arcade.dev |
+| mcp.so | **Not submitted.** Only a paid listing ($39, no review) is offered for remote servers; owner decision |
+| Glama | **Wait.** It imports from the official registry (its "MCP Connectors" list); adding by hand needs a Glama account |
+| PulseMCP | **Wait.** It reads the official registry; submit only if the entry is missing on 2026-12-13 |
 
 Submit only after the cutover, when https://meeting.mobayilo.com/mcp answers from the
 Worker (`docs/RUNBOOK.md`, "After the cutover"). Publish to the official MCP Registry
