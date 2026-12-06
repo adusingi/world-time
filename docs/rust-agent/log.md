@@ -12,3 +12,4 @@
 - 2026-12-06 — Ticket 07 (the meet CLI) added at the owner's request; it starts after the production cutover (05) and ticket 06.
 - 2026-12-06 — Cutover done: meeting.mobayilo.com is served by the Rust Worker; CI deploys main to production and development to a preview. Pages project kept as rollback until 2026-12-20.
 - 2026-12-06 — Ticket 07 local part done on `feat/cli`: registry moved to `crates/meet-tools` (Worker outputs byte-identical), native `meet` CLI (offline GeoNames city list, `--json` = API `data`, UTCP `cli` manual, parity with production), cargo-dist release on `meet-cli-v*` tags; also `HEAD` on Worker routes and a real `/favicon.ico`. Status `blocked-on-owner`: Homebrew tap, token, first tag (RUNBOOK, "Releasing the CLI").
+- 2026-12-06 — Ticket 07 done: `meet` 0.1.0 released (GitHub Releases, 5 targets) and in `adusingi/homebrew-tap`; HEAD and /favicon.ico fixes live in production. Open: HOMEBREW_TAP_TOKEN for automatic tap updates.

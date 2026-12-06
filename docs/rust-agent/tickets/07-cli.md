@@ -3,10 +3,10 @@ type: Ticket
 title: "07 — The meet CLI: local, offline, agent-friendly"
 description: Move the tool registry into a shared crate and build a native CLI (meet) on it, so coding agents, scripts and people can plan meetings locally and offline, with releases through GitHub and Homebrew.
 ticket_type: feature
-status: blocked-on-owner
+status: done
 blocked_by: [05, 06]
 branch: feat/cli
-timestamp: 2026-12-06T10:58:16+09:00
+timestamp: 2026-12-06T11:29:04+09:00
 ---
 
 # 07 — The `meet` CLI: local, offline, agent-friendly
@@ -42,7 +42,7 @@ Coding agents (Claude Code, Codex, terminal agents) call a good CLI cheaply: the
    - `meet utcp-manual` prints a UTCP manual with `cli` call templates for the local binary.
 3. **Release**: a GitHub Actions workflow on tags `cli-v*` that builds macOS (arm64,
    x86_64), Linux (x86_64, arm64) and Windows binaries with checksums; a Homebrew formula
-   for a `mobayilo/homebrew-tap` repo (evaluate `dist`/cargo-dist first). Creating the
+   for the `adusingi/homebrew-tap` repo (evaluate `dist`/cargo-dist first). Creating the
    tap repo, tagging and publishing are owner steps.
 
 ## Done when
@@ -54,7 +54,8 @@ Coding agents (Claude Code, Codex, terminal agents) call a good CLI cheaply: the
 - [x] A coding agent can use it from `meet --help` alone (try it with Claude Code)
 - [x] Release workflow passes actionlint; owner release checklist in the RUNBOOK
 - [x] cargo gates, `pnpm build` with no warnings
-- [ ] Owner: create `mobayilo/homebrew-tap`, add `HOMEBREW_TAP_TOKEN`, push the first tag
+- [x] First release `meet-cli-v0.1.0` (2026-12-06): 5 targets + installers on GitHub Releases; formula in `adusingi/homebrew-tap` (copied by hand); `brew install adusingi/tap/meet` tested
+- [ ] Owner: add `HOMEBREW_TAP_TOKEN` (fine-grained, Contents read/write on `adusingi/homebrew-tap` only), then `publish-jobs = ["homebrew"]` + `dist generate` so releases update the tap by themselves
   (RUNBOOK, "Releasing the CLI")
 
 ## Result (2026-12-06, `feat/cli`)
@@ -81,7 +82,7 @@ Coding agents (Claude Code, Codex, terminal agents) call a good CLI cheaply: the
 - **Release.** cargo-dist 0.34, `.github/workflows/meet-cli-release.yml` (generated, actions
   SHA-pinned through `dist-workspace.toml`). Tags are `meet-cli-v*`, not `cli-v*`: dist reads
   the package name from the tag and rejects `cli-v0.1.0`. 5 targets, sha256, shell and
-  PowerShell installers, formula `meet` for `mobayilo/homebrew-tap`. CI builds and tests the
+  PowerShell installers, formula `meet` for `adusingi/homebrew-tap`. CI builds and tests the
   CLI on Linux, macOS and Windows (pull requests only; deploys are unchanged).
 - **Agent trial.** `claude -p "Use the meet CLI (run meet --help) to find a 30-minute slot next
   week for Tokyo, Paris and New York"` with only `meet` on PATH: it found the answer in 4
