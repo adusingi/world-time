@@ -3,21 +3,21 @@ type: Listing Copy
 title: Directory listing texts (MCP Registry, Smithery, PulseMCP, mcp.so, Glama, UTCP)
 description: Ready-to-paste texts and submission steps for each MCP and UTCP directory; the owner submits after the cutover.
 tags: [marketing, mcp, utcp, directories]
-timestamp: 2026-12-06T10:57:08+09:00
+timestamp: 2026-12-07T12:00:00+09:00
 ---
 
 # Directory listings
 
-## Status (2026-12-06)
+## Status (checked 2026-12-07)
 
 | Directory | Status |
 |---|---|
 | Official MCP Registry | **Listed**: `com.mobayilo/meeting` 0.1.0, active (DNS proof on mobayilo.com) |
-| UTCP provider list | **PR open**: universal-tool-calling-protocol/utcp-specification#72 |
+| UTCP provider list | **PR open**: universal-tool-calling-protocol/utcp-specification#72 (no review yet on 2026-12-07) |
 | Smithery | **Closed to submissions.** Since 2026-10-31 it has no accounts; it is a curated directory run by Arcade.dev |
 | mcp.so | **Not submitted.** Only a paid listing ($39, no review) is offered for remote servers; owner decision |
-| Glama | **Wait.** It imports from the official registry (its "MCP Connectors" list); adding by hand needs a Glama account |
-| PulseMCP | **Wait.** It reads the official registry; submit only if the entry is missing on 2026-12-13 |
+| Glama | **Listed** (imported from the official registry): https://glama.ai/mcp/connectors/com.mobayilo/meeting, shown as "Server is responding" |
+| PulseMCP | **Not listed yet.** On 2026-12-07 a search for "mobayilo" gave 0 servers. PulseMCP has paused new submissions and listing changes while it reworks its import. Check again after it reopens |
 
 Submit only after the cutover, when https://meeting.mobayilo.com/mcp answers from the
 Worker (`docs/RUNBOOK.md`, "After the cutover"). Publish to the official MCP Registry
